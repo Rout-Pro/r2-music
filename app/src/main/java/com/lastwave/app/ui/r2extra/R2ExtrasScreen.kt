@@ -126,6 +126,8 @@ fun R2ExtrasScreen(
                 }
             }
 
+            item { SongWallpaperCard() }
+
             item { SmartAlarmCard(viewModel) }
 
             item { DownloadQualityCard(viewModel) }
@@ -187,6 +189,61 @@ private fun ExtrasCard(
         }
         Spacer(Modifier.height(14.dp))
         content()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Song wallpaper
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun SongWallpaperCard() {
+    val context = LocalContext.current
+    var enabled by remember {
+        mutableStateOf(com.lastwave.app.data.r2extra.SongWallpaper.isEnabled(context))
+    }
+    ExtrasCard(
+        icon = Icons.Rounded.GraphicEq,
+        title = "Song wallpaper",
+        subtitle = "Playing song's cover becomes your home wallpaper",
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Blurred cover as wallpaper",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Switch(
+                checked = enabled,
+                onCheckedChange = { value ->
+                    enabled = value
+                    com.lastwave.app.data.r2extra.SongWallpaper.setEnabled(context, value)
+                    Toast.makeText(
+                        context,
+                        if (value) {
+                            "Song wallpaper on - play a song and go home"
+                        } else {
+                            "Song wallpaper off"
+                        },
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                },
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "While a song plays, its cover (blurred and slightly darkened) " +
+                "becomes the home wallpaper and changes with each track. " +
+                "Turning this off, or stopping playback, restores your previous " +
+                "wallpaper when Android allows reading it; otherwise it returns " +
+                "to the system default wallpaper.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
