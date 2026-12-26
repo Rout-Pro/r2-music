@@ -2,6 +2,9 @@ package com.lastwave.app.playback
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.PI
@@ -82,6 +85,12 @@ object R2FxSettings {
     private val lock = Any()
     private var prefs: SharedPreferences? = null
     private var dirtyBeforeInit = false
+    // Slider drags fire update() dozens of times a second; writing prefs on
+    // every tick janks the sheet. Coalesce to one write per 300 ms, with a
+    // trailing write so the final value always lands.
+    private val persistHandler = Handler(Looper.getMainLooper())
+    private var lastPersistMs = 0L
+    private var persistPending = false
 
     /** Loads the stored settings. Safe to call from anywhere, any number of times. */
     fun init(context: Context) {
@@ -103,7 +112,24 @@ object R2FxSettings {
         synchronized(lock) {
             val next = sanitize(transform(_state.value))
             _state.value = next
-            if (prefs == null) dirtyBeforeInit = true else persistLocked(next)
+            if (prefs == null) {
+                dirtyBeforeInit = true
+            } else {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastPersistMs >= 300L) {
+                    lastPersistMs = now
+                    persistLocked(next)
+                } else if (!persistPending) {
+                    persistPending = true
+                    persistHandler.postDelayed({
+                        synchronized(lock) {
+                            persistPending = false
+                            lastPersistMs = SystemClock.uptimeMillis()
+                            persistLocked(_state.value)
+                        }
+                    }, 320L)
+                }
+            }
         }
     }
 
@@ -115,11 +141,11 @@ object R2FxSettings {
     fun applyPreset(name: String) {
         val preset = when (name) {
             "Flat" -> R2FxState()
-            "Bass Boost" -> R2FxState(bass = 0.8f, treble = 0.1f, reverb = 0.05f, width = 0.55f)
-            "Vocal" -> R2FxState(vocals = 0.85f, bass = -0.1f, treble = 0.25f, reverb = 0.08f, width = 0.4f)
-            "Concert" -> R2FxState(vocals = 0.55f, bass = 0.15f, treble = 0.1f, reverb = 0.65f, echo = 0.15f, width = 0.8f)
+            "Bass Boost" -> R2FxState(bass = 1f, treble = 0.2f, reverb = 0.08f, width = 0.65f)
+            "Vocal" -> R2FxState(vocals = 1f, bass = -0.15f, treble = 0.4f, reverb = 0.1f, width = 0.35f)
+            "Concert" -> R2FxState(vocals = 0.55f, bass = 0.25f, treble = 0.15f, reverb = 0.9f, echo = 0.3f, width = 0.95f)
             "Night" -> R2FxState(vocals = 0.6f, bass = -0.35f, treble = -0.3f, reverb = 0.15f, echo = 0.05f, width = 0.45f)
-            "Party" -> R2FxState(vocals = 0.45f, bass = 0.9f, treble = 0.45f, reverb = 0.25f, echo = 0.2f, width = 0.9f)
+            "Party" -> R2FxState(vocals = 0.45f, bass = 1f, treble = 0.65f, reverb = 0.4f, echo = 0.35f, width = 1f)
             else -> return
         }
         update {
@@ -236,6 +262,7 @@ class R2FxStage {
     private var echoSend = 0f
     private var reverbSend = 0f
     private var spatialAmt = 0f
+    private var makeup = 1f
     private var panDepthSmooth = 0f
     /** Mode kept while the spatial amount fades out, so switching off glides
      *  back to centre instead of snapping there in one buffer. */
@@ -262,6 +289,9 @@ class R2FxStage {
     private var lpCoeff = 1f
 
     private var echoBuf = FloatArray(0)
+    /** Reused bulk-transfer buffer: per-sample FloatBuffer get/put in the
+     *  hot loop costs bounds checks on every sample of every buffer. */
+    private var scratch = FloatArray(0)
     private var echoDelayFrames = 0
     private var echoIndex = 0
 
@@ -323,6 +353,9 @@ class R2FxStage {
         val base = samples.position()
         val frames = samples.remaining() / channelCount
         if (frames == 0) return
+        val total = frames * channelCount
+        if (scratch.size < total) scratch = FloatArray(total)
+        samples.get(scratch, 0, total)
         if (!active) tailFrames -= frames
 
         val spatialOn = active && target.spatialMode != R2SpatialMode.OFF
@@ -355,18 +388,18 @@ class R2FxStage {
 
         // Room character and effect low-pass glide per buffer; stepping a comb
         // feedback or a pole coefficient that slowly cannot click.
-        var feedbackTarget = 0.84f
+        var feedbackTarget = 0.89f
         var dampTarget = 0.4f
         if (spatialOn) {
             when (effect) {
                 R2MotionEffect.ORBIT, R2MotionEffect.WAVE, R2MotionEffect.PING_PONG -> {
-                    feedbackTarget = 0.82f; dampTarget = 0.4f
+                    feedbackTarget = 0.87f; dampTarget = 0.4f
                 }
-                R2MotionEffect.CATHEDRAL -> { feedbackTarget = 0.92f; dampTarget = 0.32f }
-                R2MotionEffect.CONCERT_HALL -> { feedbackTarget = 0.87f; dampTarget = 0.42f }
+                R2MotionEffect.CATHEDRAL -> { feedbackTarget = 0.95f; dampTarget = 0.3f }
+                R2MotionEffect.CONCERT_HALL -> { feedbackTarget = 0.91f; dampTarget = 0.4f }
                 R2MotionEffect.CAR -> { feedbackTarget = 0.62f; dampTarget = 0.68f }
-                R2MotionEffect.RAIN_ROOM -> { feedbackTarget = 0.85f; dampTarget = 0.16f }
-                R2MotionEffect.UNDERWATER -> { feedbackTarget = 0.88f; dampTarget = 0.78f }
+                R2MotionEffect.RAIN_ROOM -> { feedbackTarget = 0.9f; dampTarget = 0.14f }
+                R2MotionEffect.UNDERWATER -> { feedbackTarget = 0.92f; dampTarget = 0.78f }
             }
         }
         reverbFeedback += (feedbackTarget - reverbFeedback) * bufferAlpha
@@ -381,7 +414,7 @@ class R2FxStage {
         // Speed 0..1 maps exponentially to ~0.03..0.5 Hz before mode/effect rates.
         val baseHz = MIN_LFO_HZ * (MAX_LFO_HZ / MIN_LFO_HZ).pow(speed.toDouble())
         val phaseInc = baseHz * modeRate(motionMode) * effectRate(effect) / sampleRate
-        val tPanDepth = if (spatialOn) intensity * modeDepth(motionMode) else 0f
+        val tPanDepth = if (spatialOn) (0.35f + 0.65f * intensity) * modeDepth(motionMode) else 0f
         val effectSide = effectSideScale(effect)
         val underwater = effect == R2MotionEffect.UNDERWATER
 
@@ -397,6 +430,10 @@ class R2FxStage {
             echoSend += ((if (tEcho > 0.001f) 1f else 0f) - echoSend) * aSend
             reverbSend += ((if (tReverb > 0.001f) 1f else 0f) - reverbSend) * aSend
             spatialAmt += ((if (spatialOn) 1f else 0f) - spatialAmt) * aSpatial
+            // Makeup gain while any effect is on, so the effect reads clearly
+            // instead of just colouring at the same loudness; the soft limiter
+            // below keeps heavy settings clean. Neutral = bypassed, untouched.
+            makeup += ((if (active) MAKEUP_GAIN else 1f) - makeup) * aFast
             panDepthSmooth += (tPanDepth - panDepthSmooth) * aSpatial
 
             // --- Spatial motion: pan position, depth (behind = quieter, wetter) ---
@@ -413,13 +450,15 @@ class R2FxStage {
                     R2MotionEffect.ORBIT -> s
                     R2MotionEffect.WAVE -> {
                         // Pan plus a slow volume swell on both ears.
-                        gainMod = 1f + spatialAmt * (-0.12f + 0.24f * (0.5f + 0.5f * c))
+                        gainMod = 1f + spatialAmt * (-0.3f + 0.55f * (0.5f + 0.5f * c))
                         s
                     }
                     R2MotionEffect.PING_PONG -> {
                         // Triangle, sharpened so it dwells near each ear.
                         val tri = 2f * abs(2f * (phase - kotlin.math.floor(phase + 0.5)).toFloat()) - 1f
-                        if (tri >= 0f) tri.pow(0.6f) else -(-tri).pow(0.6f)
+                        // Sharpened triangle (dwells near each ear) without a
+                        // per-frame pow() in the hot loop.
+                        tri * (1.45f - 0.45f * abs(tri))
                     }
                     R2MotionEffect.CATHEDRAL -> s
                     R2MotionEffect.CONCERT_HALL -> s
@@ -442,8 +481,8 @@ class R2FxStage {
                     R2SpatialMode.D16 -> 0.5f - 0.5f * sin(TWO_PI * 1.3 * phase + 0.4).toFloat()
                     R2SpatialMode.OFF -> 0f
                 }
-                gainMod *= 1f - 0.16f * intensity * spatialAmt * behind
-                wetMod = 1f + 0.6f * intensity * spatialAmt * behind
+                gainMod *= 1f - 0.38f * intensity * spatialAmt * behind
+                wetMod = 1f + 1.3f * intensity * spatialAmt * behind
             }
             // Equal-power pan, scaled so centre sits a touch under unity and a
             // hard pan does not blast one ear; faded in by the spatial amount.
@@ -451,9 +490,9 @@ class R2FxStage {
             val gainL = 1f + ((cos(angle) * PAN_SCALE).toFloat() - 1f) * spatialAmt
             val gainR = 1f + ((sin(angle) * PAN_SCALE).toFloat() - 1f) * spatialAmt
 
-            val index = base + frame * channelCount
-            var inL = samples.get(index)
-            var inR = if (channelCount == 2) samples.get(index + 1) else inL
+            val index = frame * channelCount
+            var inL = scratch[index]
+            var inR = if (channelCount == 2) scratch[index + 1] else inL
             if (!inL.isFinite()) inL = 0f
             if (!inR.isFinite()) inR = 0f
 
@@ -465,16 +504,18 @@ class R2FxStage {
             val vocalSideGain: Float
             if (vocals < 0.5f) {
                 val t = (0.5f - vocals) * 2f
-                vocalMidGain = 1f - 0.85f * t
-                vocalSideGain = 1f + 0.5f * t
+                vocalMidGain = 1f - 0.97f * t
+                vocalSideGain = 1f + 0.95f * t
             } else {
                 val t = (vocals - 0.5f) * 2f
-                vocalMidGain = 1f + 0.6f * t
-                vocalSideGain = 1f - 0.25f * t
+                vocalMidGain = 1f + 1.15f * t
+                vocalSideGain = 1f - 0.5f * t
             }
             // The low middle (bass, kick) is exempt from the vocal move.
             mid = lowMid + (mid - lowMid) * vocalMidGain
-            side *= vocalSideGain * (width * 2f) * (1f + (effectSide - 1f) * spatialAmt)
+            // Width: 0 = mono, 0.5 = original, 1 = extra-wide (2.6x side).
+            val widthGain = if (width < 0.5f) width * 2f else 1f + (width - 0.5f) * 3.2f
+            side *= vocalSideGain * widthGain * (1f + (effectSide - 1f) * spatialAmt)
             var l = mid + side
             var r = mid - side
 
@@ -504,10 +545,10 @@ class R2FxStage {
             val echoAt = echoIndex * 2
             val delayedL = echoBuf[echoAt]
             val delayedR = echoBuf[echoAt + 1]
-            echoBuf[echoAt] = l * echoSend + ECHO_FEEDBACK * (delayedL * 0.85f + delayedR * 0.15f)
-            echoBuf[echoAt + 1] = r * echoSend + ECHO_FEEDBACK * (delayedR * 0.85f + delayedL * 0.15f)
+            echoBuf[echoAt] = l * echoSend + ECHO_FEEDBACK * (delayedL * 0.8f + delayedR * 0.2f)
+            echoBuf[echoAt + 1] = r * echoSend + ECHO_FEEDBACK * (delayedR * 0.8f + delayedL * 0.2f)
             echoIndex = if (echoIndex + 1 >= echoDelayFrames) 0 else echoIndex + 1
-            val echoWet = echoMix * 0.5f
+            val echoWet = echoMix * 0.9f
             l += delayedL * echoWet
             r += delayedR * echoWet
 
@@ -523,7 +564,7 @@ class R2FxStage {
                 val atL = combIdxL[i]
                 val yL = bufL[atL]
                 combLpL[i] = yL * (1f - reverbDamp) + combLpL[i] * reverbDamp
-                bufL[atL] = sendL * 0.25f + combLpL[i] * reverbFeedback
+                bufL[atL] = sendL * 0.38f + combLpL[i] * reverbFeedback
                 combIdxL[i] = if (atL + 1 == bufL.size) 0 else atL + 1
                 wetL += yL
 
@@ -531,7 +572,7 @@ class R2FxStage {
                 val atR = combIdxR[i]
                 val yR = bufR[atR]
                 combLpR[i] = yR * (1f - reverbDamp) + combLpR[i] * reverbDamp
-                bufR[atR] = sendR * 0.25f + combLpR[i] * reverbFeedback
+                bufR[atR] = sendR * 0.38f + combLpR[i] * reverbFeedback
                 combIdxR[i] = if (atR + 1 == bufR.size) 0 else atR + 1
                 wetR += yR
             }
@@ -554,19 +595,21 @@ class R2FxStage {
                 wetR = yR - AP_GAIN * storedR
                 apIdxR[i] = if (atR + 1 == bufR.size) 0 else atR + 1
             }
-            val reverbWet = reverbMix * 0.85f * wetMod
+            val reverbWet = reverbMix * 1.7f * wetMod
             l += wetL * reverbWet
             r += wetR * reverbWet
 
             if (channelCount == 2) {
-                samples.put(index, softClip(l))
-                samples.put(index + 1, softClip(r))
+                scratch[index] = softClip(l * makeup)
+                scratch[index + 1] = softClip(r * makeup)
             } else {
                 // Mono was duplicated through the stereo chain; fold back down.
                 // Pan becomes a gentle swell, everything else applies as usual.
-                samples.put(index, softClip((l + r) * 0.5f))
+                scratch[index] = softClip((l + r) * 0.5f * makeup)
             }
         }
+        samples.position(base)
+        samples.put(scratch, 0, total)
     }
 
     private fun snapToNeutral() {
@@ -579,6 +622,7 @@ class R2FxStage {
         echoSend = 0f
         reverbSend = 0f
         spatialAmt = 0f
+        makeup = 1f
         panDepthSmooth = 0f
         lpCoeff = 1f
     }
@@ -623,13 +667,18 @@ class R2FxStage {
         coeffSampleRate = rate
         coeffBass = bass
         coeffTreble = treble
-        shelfCoeffs(low = true, db = bass * MAX_SHELF_DB, freqHz = BASS_HZ, rate = rate, out = bassCoeffs)
-        shelfCoeffs(low = false, db = treble * MAX_SHELF_DB, freqHz = TREBLE_HZ, rate = rate, out = trebleCoeffs)
+        // Signed-power curve: mid-slider already gives most of the boost,
+        // so the effect is obvious without pushing the slider to the end.
+        shelfCoeffs(low = true, db = shelfDb(bass), freqHz = BASS_HZ, rate = rate, out = bassCoeffs)
+        shelfCoeffs(low = false, db = shelfDb(treble), freqHz = TREBLE_HZ, rate = rate, out = trebleCoeffs)
         bassFilterL.setCoeffs(bassCoeffs)
         bassFilterR.setCoeffs(bassCoeffs)
         trebleFilterL.setCoeffs(trebleCoeffs)
         trebleFilterR.setCoeffs(trebleCoeffs)
     }
+
+    private fun shelfDb(x: Float): Float =
+        (if (x < 0f) -1f else 1f) * abs(x).pow(0.65f) * MAX_SHELF_DB
 
     private fun shelfCoeffs(low: Boolean, db: Float, freqHz: Float, rate: Int, out: FloatArray) {
         val a = 10.0.pow(db / 40.0)
@@ -688,7 +737,7 @@ class R2FxStage {
 
     private fun modeDepth(mode: R2SpatialMode): Float = when (mode) {
         R2SpatialMode.OFF -> 0f
-        R2SpatialMode.D3 -> 0.55f
+        R2SpatialMode.D3 -> 0.85f
         R2SpatialMode.D8 -> 1f
         R2SpatialMode.D16 -> 1f
     }
@@ -727,26 +776,27 @@ class R2FxStage {
         const val TWO_PI = 2.0 * PI
         const val MIN_RATE = 8_000
         const val MAX_RATE = 768_000
-        const val TAIL_SECONDS = 2
+        const val TAIL_SECONDS = 4
         const val PHASE_WRAP = 10_000.0
         const val MIN_LFO_HZ = 0.03
-        const val MAX_LFO_HZ = 0.5
+        const val MAX_LFO_HZ = 0.85
         const val PARAM_TAU_SEC = 0.04f
         const val WET_DOWN_TAU_SEC = 0.8f
         const val SPATIAL_TAU_SEC = 0.25f
         const val SEND_TAU_SEC = 0.03f
         const val CHARACTER_TAU_SEC = 0.15f
-        const val BASS_HZ = 120f
-        const val TREBLE_HZ = 6_000f
-        const val MAX_SHELF_DB = 12f
+        const val BASS_HZ = 100f
+        const val TREBLE_HZ = 5_000f
+        const val MAX_SHELF_DB = 16f
         const val SHELF_SLOPE = 0.9
-        const val LOW_MID_HZ = 150f
+        const val LOW_MID_HZ = 120f
         const val CAR_LP_HZ = 3_800f
         const val UNDERWATER_LP_HZ = 950f
         const val ECHO_MS = 280f
-        const val ECHO_FEEDBACK = 0.35f
-        const val PAN_SCALE = 1.2728 // sqrt(2) * 0.9
-        const val KNEE = 0.88f
+        const val ECHO_FEEDBACK = 0.58f
+        const val PAN_SCALE = 1.4142 // sqrt(2): centre unity, hard pan full travel
+        const val KNEE = 0.72f
+        const val MAKEUP_GAIN = 1.18f
         const val COMB_COUNT = 4
         const val AP_COUNT = 2
         const val AP_GAIN = 0.5f
