@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Build run id holding the R2Music-v2.2.0-APK artifact
+        description: Build run id holding the R2Music-v2.0.0-APK artifact
         required: true
 
 permissions:
@@ -19,7 +19,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download "${{ inputs.run_id }}" --repo "$GITHUB_REPOSITORY" --name R2Music-v2.2.0-APK --dir dist
+          gh run download "${{ inputs.run_id }}" --repo "$GITHUB_REPOSITORY" --name R2Music-v2.0.0-APK --dir dist
           ls -lh dist
           sha256sum dist/R2Music-arm64.apk
           stat -c '%s bytes' dist/R2Music-arm64.apk
