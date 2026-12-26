@@ -1,7 +1,11 @@
 package com.lastwave.app.data.update
 
+import android.app.Activity
+import android.app.Application
 import android.app.PendingIntent
 import android.content.Context
+import android.os.Bundle
+import android.os.SystemClock
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
@@ -86,6 +90,38 @@ class AppUpdateManager @Inject constructor(
         // A previous update's APK is no longer needed once the app restarts.
         scope.launch { File(context.cacheDir, "updates").deleteRecursively() }
         checkForUpdate(isSilent = true)
+        registerForegroundRecheck()
+    }
+
+    /**
+     * Re-check when the app returns to the foreground, so a release published
+     * while the app sat in the background still pops the update dialog without
+     * a force-stop. Throttled to once per 30 minutes; the dialog itself only
+     * opens for a strictly newer, not-dismissed version, at most once per
+     * version per launch — after updating, latest == current and it stays quiet.
+     */
+    private fun registerForegroundRecheck() {
+        val app = context.applicationContext as? Application ?: return
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            private var startedActivities = 0
+
+            override fun onActivityStarted(activity: Activity) {
+                if (startedActivities == 0) {
+                    checkForUpdate(isSilent = true, throttle = true)
+                }
+                startedActivities++
+            }
+
+            override fun onActivityStopped(activity: Activity) {
+                if (startedActivities > 0) startedActivities--
+            }
+
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {}
+            override fun onActivityResumed(activity: Activity) {}
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
     }
 
     fun isUncompressedBuild(): Boolean {
@@ -116,7 +152,12 @@ class AppUpdateManager @Inject constructor(
         "5.0.0"
     }
 
-    fun checkForUpdate(isSilent: Boolean = false) {
+    fun checkForUpdate(isSilent: Boolean = false, throttle: Boolean = false) {
+        if (throttle) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastCheckElapsedMs < FOREGROUND_RECHECK_INTERVAL_MS) return
+        }
+        lastCheckElapsedMs = SystemClock.elapsedRealtime()
         scope.launch {
             _updateInfo.update {
                 it.copy(
@@ -193,9 +234,12 @@ class AppUpdateManager @Inject constructor(
                 val isDismissed = dismissedVersion == cleanTag
 
                 // Like the desktop app: a new, not-dismissed release opens the
-                // update dialog by itself once per launch.
-                val autoOpen = isSilent && hasNewer && !isDismissed && !autoDialogShown
-                if (autoOpen) autoDialogShown = true
+                // update dialog by itself, at most once per version per launch.
+                // hasNewer is strict (equal versions are not newer), so after
+                // installing the update the popup never shows for it again.
+                val autoOpen = isSilent && hasNewer && !isDismissed &&
+                    autoDialogShownVersion != cleanTag
+                if (autoOpen) autoDialogShownVersion = cleanTag
                 _updateInfo.update {
                     it.copy(
                         isChecking = false,
@@ -254,7 +298,8 @@ class AppUpdateManager @Inject constructor(
         } catch (_: Exception) { }
     }
 
-    @Volatile private var autoDialogShown = false
+    @Volatile private var autoDialogShownVersion: String? = null
+    @Volatile private var lastCheckElapsedMs: Long = 0L
     @Volatile private var activeDownload: okhttp3.Call? = null
     @Volatile private var downloadedApk: File? = null
 
@@ -421,6 +466,7 @@ class AppUpdateManager @Inject constructor(
 
     companion object {
         private const val MIN_FREE_SPACE_BYTES = 16L * 1024 * 1024
+        private const val FOREGROUND_RECHECK_INTERVAL_MS = 30L * 60L * 1000L
 
         fun digestMatches(file: File, digest: String): Boolean = ReleaseChecks.digestMatches(file, digest)
 

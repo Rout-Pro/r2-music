@@ -41,7 +41,7 @@ fun safeDrawingBottomPadding(): Dp =
  * and hardware blur-behind on supported Android versions (API 31+).
  */
 @Composable
-fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
+fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true, dimAmount: Float? = null) {
     val view = LocalView.current
     DisposableEffect(view, blurBehind) {
         var dialogWindow: Window? = null
@@ -111,7 +111,7 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
                             runCatching { w.setBackgroundBlurRadius(0) }
                         }
                     }
-                    w.setDimAmount(if (blurBehind) 0.28f else 0.45f)
+                    w.setDimAmount(dimAmount ?: if (blurBehind) 0.28f else 0.45f)
                 }
             }
         }

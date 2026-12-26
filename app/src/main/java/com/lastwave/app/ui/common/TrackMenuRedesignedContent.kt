@@ -433,7 +433,11 @@ private fun QuickActionCard(icon: ImageVector, label: String, modifier: Modifier
         onClick = onClick,
         enabled = enabled,
         shape = RoundedCornerShape(iconCorner),
-        color = MaterialTheme.colorScheme.surfaceContainer,
+        color = if (LocalSheetGlass.current) {
+            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
         interactionSource = interactionSource,
         modifier = modifier.fillMaxHeight().expressivePressScale(interactionSource, targetScale = 0.98f),
     ) {
@@ -484,14 +488,23 @@ private fun gridRightShape(position: GroupPosition): RoundedCornerShape = when (
 @Composable
 private fun MenuActionGrid(actions: List<@Composable () -> Unit>, maxColumns: Int = 2) {
     if (actions.isEmpty()) return
+    val tileColor = if (LocalSheetGlass.current) {
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer
+    }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxColumns == 1 || actions.size == 1 || maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.3f) 1 else 2
-        val rows = actions.chunked(columns)
+        // Remembered so a recomposition during scroll does not rebuild the row
+        // list and shapes under the moving content (double-text ghosting).
+        val rows = remember(actions, columns) { actions.chunked(columns) }
         ExpressiveGroup(rows.size) { i, position ->
             val rowItems = rows[i]
+            val leftShape = remember(position) { gridLeftShape(position) }
+            val rightShape = remember(position) { gridRightShape(position) }
             if (columns == 1 || rowItems.size == 1) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
+                    color = tileColor,
                     shape = groupShape(position),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -504,15 +517,15 @@ private fun MenuActionGrid(actions: List<@Composable () -> Unit>, maxColumns: In
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = gridLeftShape(position),
+                        color = tileColor,
+                        shape = leftShape,
                         modifier = Modifier.weight(1f),
                     ) {
                         rowItems[0]()
                     }
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = gridRightShape(position),
+                        color = tileColor,
+                        shape = rightShape,
                         modifier = Modifier.weight(1f),
                     ) {
                         rowItems[1]()

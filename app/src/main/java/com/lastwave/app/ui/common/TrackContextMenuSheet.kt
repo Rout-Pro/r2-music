@@ -461,28 +461,44 @@ fun TrackContextMenuSheet(
     }
 
     val sheetShape = if (useLegacyTrackMenu) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    // Liquid glass like the Audio & Playback volume slider: from the player the
+    // sheet samples the artwork backdrop; from lists it goes translucent over
+    // the window blur-behind. The "Use blur in menus" setting gates the latter
+    // (it was collected but never applied before).
+    val glassBackdrop = sheetGlassBackdrop()
+    val windowBlur = glassBackdrop == null && useMenuBlur && sheetWindowBlurSupported()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = sheetShape,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = sheetContainerColor(
+            MaterialTheme.colorScheme.surfaceContainerLow, glassBackdrop, windowBlur,
+        ),
         scrimColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.32f),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        dragHandle = {
-            if (useLegacyTrackMenu) {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .padding(top = 12.dp, bottom = 8.dp)
-                        .size(width = 36.dp, height = 4.dp),
-                ) {}
-            } else {
-                BottomSheetDefaults.DragHandle()
-            }
-        },
+        dragHandle = {},
     ) {
-        EdgeToEdgeDialogWindow(blurBehind = true)
+        // Backdrop glass already frosts the artwork; blurring the whole window
+        // behind it too only cost a second full-screen blur per scroll frame.
+        EdgeToEdgeDialogWindow(blurBehind = windowBlur, dimAmount = 0.28f)
+        GlassSheetContent(
+            shape = sheetShape,
+            backdrop = glassBackdrop,
+            windowBlur = windowBlur,
+            dragHandle = {
+                if (useLegacyTrackMenu) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                        modifier = Modifier
+                            .padding(top = 12.dp, bottom = 8.dp)
+                            .size(width = 36.dp, height = 4.dp),
+                    ) {}
+                } else {
+                    BottomSheetDefaults.DragHandle()
+                }
+            },
+        ) {
         if (useLegacyTrackMenu) {
             ClassicTrackMenuContent(
                 target = target,
@@ -548,6 +564,7 @@ fun TrackContextMenuSheet(
                 openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )
+        }
         }
     }
 }

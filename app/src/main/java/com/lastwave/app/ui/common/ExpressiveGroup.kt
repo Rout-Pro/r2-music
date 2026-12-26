@@ -112,7 +112,11 @@ fun ExpressiveGroup(
 ) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
         for (i in 0 until rowCount) {
-            content(i, groupPositionFor(i, rowCount))
+            // Stable identity per row: without keys a row-count change mid-scroll
+            // reuses the wrong row state and text ghosts over its neighbour.
+            androidx.compose.runtime.key(i) {
+                content(i, groupPositionFor(i, rowCount))
+            }
         }
     }
 }

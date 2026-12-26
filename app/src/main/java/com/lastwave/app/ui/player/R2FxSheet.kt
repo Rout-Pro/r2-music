@@ -101,22 +101,32 @@ internal fun R2FxSheet(
     var currentPitch by remember(pitch) { mutableFloatStateOf(pitch.coerceIn(0.5f, 1.5f)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val glassBackdrop = com.lastwave.app.ui.common.sheetGlassBackdrop()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        shape = sheetShape,
+        containerColor = com.lastwave.app.ui.common.sheetContainerColor(
+            MaterialTheme.colorScheme.surfaceContainer, glassBackdrop, windowBlur = false,
+        ),
         contentColor = MaterialTheme.colorScheme.onSurface,
-        dragHandle = {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 8.dp)
-                    .size(width = 36.dp, height = 4.dp),
-            ) {}
-        },
+        dragHandle = {},
     ) {
+        com.lastwave.app.ui.common.GlassSheetContent(
+            shape = sheetShape,
+            backdrop = glassBackdrop,
+            windowBlur = false,
+            dragHandle = {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .padding(top = 12.dp, bottom = 8.dp)
+                        .size(width = 36.dp, height = 4.dp),
+                ) {}
+            },
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -491,6 +501,7 @@ internal fun R2FxSheet(
                 Spacer(modifier = Modifier.size(8.dp))
                 Text(text = "Reset mixer & spatial")
             }
+        }
         }
     }
 }

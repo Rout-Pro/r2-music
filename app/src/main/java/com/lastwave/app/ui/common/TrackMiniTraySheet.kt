@@ -122,23 +122,34 @@ fun TrackMiniTraySheet(
         onDismiss()
     }
 
+    val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val glassBackdrop = sheetGlassBackdrop()
+    val windowBlur = glassBackdrop == null && sheetWindowBlurSupported()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = sheetShape,
+        containerColor = sheetContainerColor(
+            MaterialTheme.colorScheme.surfaceContainerLow, glassBackdrop, windowBlur,
+        ),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
-        dragHandle = {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 8.dp)
-                    .size(width = 36.dp, height = 4.dp),
-            ) {}
-        },
+        dragHandle = {},
     ) {
-        EdgeToEdgeDialogWindow()
+        EdgeToEdgeDialogWindow(blurBehind = windowBlur, dimAmount = 0.28f)
+        GlassSheetContent(
+            shape = sheetShape,
+            backdrop = glassBackdrop,
+            windowBlur = windowBlur,
+            dragHandle = {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .padding(top = 12.dp, bottom = 8.dp)
+                        .size(width = 36.dp, height = 4.dp),
+                ) {}
+            },
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -282,6 +293,7 @@ fun TrackMiniTraySheet(
                 }
             }
             ExpressiveGroup(rowCount = rows.size) { index, position -> rows[index](position) }
+        }
         }
     }
 }

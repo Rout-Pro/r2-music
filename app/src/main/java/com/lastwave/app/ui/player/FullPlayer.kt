@@ -2480,15 +2480,56 @@ internal fun FullPlayer(
                                         telemetry = state.deckBlendTelemetry,
                                     )
                                     Spacer(Modifier.height(0.dp))
-                                    AppleMusicQualityBadge(
-                                        state = state,
-                                        signalPathFlow = player.signalPath,
-                                        isTranslucent = isControlsTranslucent || showFullBleed,
-                                        autoMixUi = autoMixUi,
-                                        progressState = progressState,
-                                        onClick = openBadge,
+                                    Row(
                                         modifier = Modifier.offset(y = (-8).dp),
-                                    )
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    ) {
+                                        AppleMusicQualityBadge(
+                                            state = state,
+                                            signalPathFlow = player.signalPath,
+                                            isTranslucent = isControlsTranslucent || showFullBleed,
+                                            autoMixUi = autoMixUi,
+                                            progressState = progressState,
+                                            onClick = openBadge,
+                                        )
+                                        // Mixer shortcut: same glass pill material as the
+                                        // other player controls, opens the Mixer sheet directly.
+                                        val mixerInteraction = remember { MutableInteractionSource() }
+                                        LiquidGlassSurface(
+                                            glassModifier = Modifier.liquidGlassChrome(
+                                                CircleShape,
+                                                LocalLiquidGlass.current,
+                                                LiquidGlassPreset.PlayerControls,
+                                                interactionSource = mixerInteraction,
+                                            ),
+                                            onClick = hapticClick { showFx = true },
+                                            interactionSource = mixerInteraction,
+                                            shape = CircleShape,
+                                            color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
+                                            contentColor = playerForeground.copy(alpha = 0.90f),
+                                            tonalElevation = 0.dp,
+                                            shadowElevation = 0.dp,
+                                            modifier = Modifier.height(32.dp),
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 12.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                            ) {
+                                                Icon(
+                                                    Icons.Rounded.GraphicEq,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp),
+                                                )
+                                                Text(
+                                                    text = "Mixer",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                )
+                                            }
+                                        }
+                                    }
                                     Spacer(Modifier.height(6.dp))
                                     MainControls(state, player, isTranslucent = isControlsTranslucent, design = nowPlayingDesign)
                                     }

@@ -73,17 +73,28 @@ fun ExpressiveModalSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val glassBackdrop = sheetGlassBackdrop()
+    val windowBlur = glassBackdrop == null && sheetWindowBlurSupported()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = sheetShape,
+        containerColor = sheetContainerColor(
+            MaterialTheme.colorScheme.surfaceContainerLow, glassBackdrop, windowBlur,
+        ),
         contentColor = MaterialTheme.colorScheme.onSurface,
         scrimColor = Color.Black.copy(alpha = 0.52f),
-        dragHandle = { BottomSheetDefaults.DragHandle() },
+        dragHandle = {},
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
-        EdgeToEdgeDialogWindow(blurBehind = true)
+        EdgeToEdgeDialogWindow(blurBehind = windowBlur, dimAmount = 0.28f)
+        GlassSheetContent(
+            shape = sheetShape,
+            backdrop = glassBackdrop,
+            windowBlur = windowBlur,
+            dragHandle = { BottomSheetDefaults.DragHandle() },
+        ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.TopCenter,
@@ -144,6 +155,7 @@ fun ExpressiveModalSheet(
                 }
             }
         }
+        }
     }
 }
 
@@ -187,9 +199,12 @@ fun ExpressiveSegmentedOptionRow(
         outerRadius = GroupOuterRadius,
         innerRadius = innerRadius,
     )
+    val onGlassSheet = LocalSheetGlass.current
     val containerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primaryContainer
+        } else if (onGlassSheet) {
+            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
