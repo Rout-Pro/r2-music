@@ -180,6 +180,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
             this,
             track.videoId ?: "${track.title}|${track.artist}",
             artworkBitmap,
+            isPlaying = state.isPlaying || state.isBuffering,
         )
         val signature = "${track.title}|${track.artist}|${track.album}|${state.isPlaying}|${state.isBuffering}|${state.shuffleEnabled}|${state.repeatMode}|${trackLikeController.isLiked(track)}|$artworkUrl|${artworkBitmap != null}"
         if (!force && signature == notificationSignature) return
