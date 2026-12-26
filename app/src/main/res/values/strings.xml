@@ -182,6 +182,8 @@
     <string name="settings_mini_player_timeline">Mini player timeline</string>
     <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
     <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
+    <string name="settings_floating_island">Floating island</string>
+    <string name="settings_floating_island_sub">Origin Island music controller at the top of every screen</string>
     <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
     <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
