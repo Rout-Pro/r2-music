@@ -39,6 +39,7 @@ object SongWallpaper {
     private const val KEY_ENABLED = "song_wallpaper_enabled"
     private const val KEY_SAVED_ORIGINAL = "song_wallpaper_saved_original"
     private const val ORIGINAL_FILE = "wallpaper_original.jpg"
+    private const val ORIGINAL_LOCK_FILE = "wallpaper_original_lock.jpg"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var applyJob: Job? = null
@@ -119,7 +120,7 @@ object SongWallpaper {
         // Slight darken so white icon labels stay readable on bright covers.
         canvas.drawColor(Color.argb(64, 0, 0, 0))
 
-        wm.setBitmap(output, null, true, WallpaperManager.FLAG_SYSTEM)
+        wm.setBitmap(output, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
         output.recycle()
         wallpaperIsOurs = true
     }
@@ -135,6 +136,19 @@ object SongWallpaper {
             val bitmap = drawable.toBitmap()
             File(context.filesDir, ORIGINAL_FILE).outputStream().use { out ->
                 bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
+            }
+            // Lock-screen original, when Android shares it (separate file:
+            // home and lock wallpapers are often different pictures).
+            runCatching {
+                wm.getWallpaperFile(WallpaperManager.FLAG_LOCK)?.use { pfd ->
+                    val lockBitmap = BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
+                    if (lockBitmap != null) {
+                        File(context.filesDir, ORIGINAL_LOCK_FILE).outputStream().use { out ->
+                            lockBitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
+                        }
+                        lockBitmap.recycle()
+                    }
+                }
             }
         }.onFailure {
             android.util.Log.w("SongWallpaper", "Original wallpaper not readable", it)
@@ -161,6 +175,19 @@ object SongWallpaper {
                     // Original could not be read earlier; back to default.
                     wm.clear(WallpaperManager.FLAG_SYSTEM)
                 }
+                val lockSaved = File(appContext.filesDir, ORIGINAL_LOCK_FILE)
+                val lockBitmap = if (lockSaved.exists()) {
+                    BitmapFactory.decodeFile(lockSaved.absolutePath)
+                } else {
+                    null
+                }
+                if (lockBitmap != null) {
+                    wm.setBitmap(lockBitmap, null, true, WallpaperManager.FLAG_LOCK)
+                    lockBitmap.recycle()
+                } else {
+                    wm.clear(WallpaperManager.FLAG_LOCK)
+                }
+                lockSaved.delete()
                 appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
                     .edit().remove(KEY_SAVED_ORIGINAL).apply()
                 saved.delete()
