@@ -177,6 +177,17 @@ internal fun ColumnScope.ClassicTrackMenuContent(
                         dismissMenu()
                     }
                 }
+                add { pos ->
+                    ClassicMenuActionRow(
+                        icon = Icons.Rounded.Share,
+                        label = "Share song card",
+                        position = pos,
+                        enabled = !dismissing,
+                    ) {
+                        shareSongCard(context, t.name, t.artist, playable.artworkUrl)
+                        dismissMenu()
+                    }
+                }
                 if (isLocalFile) {
                     add { pos ->
                         ClassicMenuActionRow(
