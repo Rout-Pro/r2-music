@@ -2095,7 +2095,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_controls_and_layout))
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 6) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.AutoAwesome,
@@ -2159,6 +2159,17 @@ fun SettingsScreen(
                                 enabled = theme?.liquidGlass != true,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.mini_player_timeline"),
+                            )
+                            5 -> SettingsToggleCard(
+                                icon = Icons.Rounded.BubbleChart,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_floating_island),
+                                subtitle = stringResource(R.string.settings_floating_island_sub),
+                                checked = misc.floatingIslandEnabled,
+                                onCheckedChange = viewModel::setFloatingIslandEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.floating_island"),
                             )
                         }
                     }
