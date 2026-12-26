@@ -297,6 +297,16 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                             dismissMenu()
                         }
                     }
+                    add {
+                        MenuActionRow(
+                            icon = Icons.Rounded.Share,
+                            label = "Share song card",
+                            enabled = !dismissing,
+                        ) {
+                            shareSongCard(context, t.name, t.artist, playable.artworkUrl)
+                            dismissMenu()
+                        }
+                    }
                 }
                 MenuActionGrid(actions)
                 MenuActionGrid(maxColumns = 1, actions = buildList<@Composable () -> Unit> {
