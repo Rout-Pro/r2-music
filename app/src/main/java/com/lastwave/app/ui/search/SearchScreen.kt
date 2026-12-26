@@ -368,6 +368,12 @@ fun SearchScreen(
                                             R.string.search_voice_unavailable,
                                             Toast.LENGTH_SHORT,
                                         ).show()
+                                    } catch (_: SecurityException) {
+                                        Toast.makeText(
+                                            context,
+                                            R.string.search_voice_unavailable,
+                                            Toast.LENGTH_SHORT,
+                                        ).show()
                                     }
                                 },
                                 modifier = Modifier.size(48.dp),
