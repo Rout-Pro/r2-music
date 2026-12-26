@@ -534,6 +534,7 @@ private fun KeptSettings(
                             onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                             onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
                             onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
+                            onOpenR2Extras = { navController.navigate(Screen.R2Extras.route) },
                         )
                     }
                 }
@@ -734,6 +735,14 @@ private fun RootNavHost(
                 predictiveBackBackgroundColor = predictiveBackBg(navController),
                 predictiveBackCardBackgroundColor = MaterialTheme.colorScheme.background,
             )
+        }
+
+        composable(Screen.R2Extras.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+                com.lastwave.app.ui.r2extra.R2ExtrasScreen(
+                    onBack = { navController.safePopBackStack(backStackEntry) },
+                )
+            }
         }
 
         composable(Screen.YouTubeImport.route) { backStackEntry ->
@@ -954,11 +963,16 @@ private fun RootNavHost(
             val playlistId = backStackEntry.arguments?.getLong("playlistId") ?: return@composable
             val offlineId = backStackEntry.arguments?.getString("offlineId")
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
-                com.lastwave.app.ui.playlist.PlaylistDetailScreen(
+                com.lastwave.app.ui.r2extra.PlaylistLockGate(
                     playlistId = playlistId,
-                    initialOfflinePlaylistId = offlineId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                )
+                ) {
+                    com.lastwave.app.ui.playlist.PlaylistDetailScreen(
+                        playlistId = playlistId,
+                        initialOfflinePlaylistId = offlineId,
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                    )
+                }
             }
         }
 
