@@ -1,5 +1,4 @@
 @file:OptIn(
-    androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
     androidx.compose.material3.ExperimentalMaterial3Api::class,
 )
 
@@ -13,7 +12,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -142,26 +140,32 @@ internal fun R2FxSheet(
                 onDismiss = onDismiss,
             )
 
-            // Presets
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                R2Presets.forEach { preset ->
-                    R2FxChip(
-                        label = preset,
-                        selected = fx.preset == preset,
-                        onClick = { R2FxSettings.applyPreset(preset) },
-                    )
-                }
-                if (fx.preset == "Custom") {
-                    R2FxChip(label = "Custom", selected = true, onClick = {})
-                }
-            }
+            // Presets: liquid-glass tab switch, pill slides to the active
+            // preset (manual slider edits slide it to Custom).
+            val presetTabs = R2Presets + "Custom"
+            com.lastwave.app.ui.common.GlassTabSwitch(
+                items = presetTabs.map { com.lastwave.app.ui.common.GlassTabItem(it) },
+                selectedIndex = presetTabs.indexOf(fx.preset),
+                onSelect = { index ->
+                    val preset = presetTabs[index]
+                    if (preset == "Custom") {
+                        R2FxSettings.update { it.copy(preset = "Custom") }
+                    } else {
+                        R2FxSettings.applyPreset(preset)
+                    }
+                },
+                scrollable = true,
+                accent = R2Accent,
+                onAccent = R2OnAccent,
+            )
 
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -209,7 +213,11 @@ internal fun R2FxSheet(
             // Speed & pitch (playback tempo; independent of the mixer above)
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -275,7 +283,11 @@ internal fun R2FxSheet(
             // Android requires for the Visualizer API, asked only on toggle-on)
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -357,7 +369,11 @@ internal fun R2FxSheet(
             // Existing 15-band equalizer
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
@@ -408,20 +424,19 @@ internal fun R2FxSheet(
                 onDismiss = null,
             )
 
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                R2SpatialMode.entries.forEach { mode ->
-                    R2FxChip(
-                        label = mode.label,
-                        selected = fx.spatialMode == mode,
-                        onClick = {
-                            R2FxSettings.update { it.copy(spatialMode = mode, preset = "Custom") }
-                        },
-                    )
-                }
-            }
+            com.lastwave.app.ui.common.GlassTabSwitch(
+                items = R2SpatialMode.entries.map {
+                    com.lastwave.app.ui.common.GlassTabItem(it.label)
+                },
+                selectedIndex = R2SpatialMode.entries.indexOf(fx.spatialMode),
+                onSelect = { index ->
+                    R2FxSettings.update {
+                        it.copy(spatialMode = R2SpatialMode.entries[index], preset = "Custom")
+                    }
+                },
+                accent = R2Accent,
+                onAccent = R2OnAccent,
+            )
 
             Text(
                 text = when (fx.spatialMode) {
@@ -440,24 +455,28 @@ internal fun R2FxSheet(
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                R2MotionEffect.entries.forEach { effect ->
-                    R2FxChip(
-                        label = effect.label,
-                        selected = fx.motionEffect == effect,
-                        onClick = {
-                            R2FxSettings.update { it.copy(motionEffect = effect, preset = "Custom") }
-                        },
-                    )
-                }
-            }
+            com.lastwave.app.ui.common.GlassTabSwitch(
+                items = R2MotionEffect.entries.map {
+                    com.lastwave.app.ui.common.GlassTabItem(it.label)
+                },
+                selectedIndex = R2MotionEffect.entries.indexOf(fx.motionEffect),
+                onSelect = { index ->
+                    R2FxSettings.update {
+                        it.copy(motionEffect = R2MotionEffect.entries[index], preset = "Custom")
+                    }
+                },
+                scrollable = true,
+                accent = R2Accent,
+                onAccent = R2OnAccent,
+            )
 
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -559,36 +578,6 @@ private fun R2FxHeader(
                     modifier = Modifier.size(20.dp),
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun R2FxChip(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(50)
-    Surface(
-        shape = shape,
-        color = if (selected) R2Accent
-        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
-        contentColor = if (selected) R2OnAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .heightIn(min = 36.dp)
-            .clip(shape)
-            .clickable(onClick = onClick),
-    ) {
-        Box(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-            )
         }
     }
 }

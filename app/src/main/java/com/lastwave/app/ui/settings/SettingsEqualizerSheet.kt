@@ -29,6 +29,8 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -81,8 +83,10 @@ import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPresets
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.eqBandLabel
-import com.lastwave.app.ui.common.ConnectedButtonGroup
-import com.lastwave.app.ui.common.ConnectedButtonItem
+import com.lastwave.app.ui.common.GlassTabItem
+import com.lastwave.app.ui.common.GlassTabSwitch
+import com.lastwave.app.ui.common.LocalSheetGlass
+import com.lastwave.app.ui.common.glassCard
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 
@@ -113,8 +117,7 @@ internal fun EqualizerCurveGraph(
         modifier = modifier
             .fillMaxWidth()
             .height(130.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .glassCard(RoundedCornerShape(20.dp), MaterialTheme.colorScheme.surfaceContainerLowest)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -288,12 +291,29 @@ internal fun EqualizerSheet(
         })
     }
 
+    val sheetShape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val glassBackdrop = com.lastwave.app.ui.common.sheetGlassBackdrop()
+    val windowBlur = glassBackdrop == null &&
+        com.lastwave.app.ui.common.sheetWindowBlurSupported()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
+        shape = sheetShape,
+        containerColor = com.lastwave.app.ui.common.sheetContainerColor(
+            MaterialTheme.colorScheme.surface, glassBackdrop, windowBlur,
+        ),
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        dragHandle = {},
     ) {
+        com.lastwave.app.ui.common.EdgeToEdgeDialogWindow(
+            blurBehind = windowBlur, dimAmount = 0.28f,
+        )
+        com.lastwave.app.ui.common.GlassSheetContent(
+            shape = sheetShape,
+            backdrop = glassBackdrop,
+            windowBlur = windowBlur,
+            dragHandle = { BottomSheetDefaults.DragHandle() },
+        ) {
         Column(
             modifier = Modifier.fillMaxWidth().adaptiveContentWidth(maxWidth = 640.dp)
                 .align(Alignment.CenterHorizontally).statusBarsPadding()
@@ -316,17 +336,17 @@ internal fun EqualizerSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            ConnectedButtonGroup(
-                items = listOf(ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
-                    ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones)),
+            GlassTabSwitch(
+                items = listOf(GlassTabItem("Equalizer", Icons.Rounded.GraphicEq),
+                    GlassTabItem("Auto EQ", Icons.Rounded.Headphones)),
                 selectedIndex = 0,
                 onSelect = { if (it == 1) onOpenAutoEq() },
             )
             EqualizerCurveGraph(gains = gains, enabled = eq.enabled)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Find your sound", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                ConnectedButtonGroup(
-                    items = EqualizerPresets.BASS_PRESETS.map { ConnectedButtonItem(it.name) },
+                GlassTabSwitch(
+                    items = EqualizerPresets.BASS_PRESETS.map { GlassTabItem(it.name) },
                     selectedIndex = EqualizerPresets.BASS_PRESETS.indexOfFirst { it.name == eq.presetName },
                     onSelect = { onPickPreset(EqualizerPresets.BASS_PRESETS[it].name) },
                 )
@@ -334,6 +354,14 @@ internal fun EqualizerSheet(
                     FilledTonalButton(
                         onClick = { presetMenuOpen = true },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        colors = if (LocalSheetGlass.current) {
+                            ButtonDefaults.filledTonalButtonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer
+                                    .copy(alpha = 0.55f),
+                            )
+                        } else {
+                            ButtonDefaults.filledTonalButtonColors()
+                        },
                     ) {
                         Text(eq.presetName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose a preset")
@@ -348,10 +376,14 @@ internal fun EqualizerSheet(
                     }
                 }
             }
-            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Box(
+                Modifier.fillMaxWidth().glassCard(
+                    RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ConnectedButtonGroup(
-                        items = listOf("Bass", "Mids", "Treble").map { ConnectedButtonItem(it) },
+                    GlassTabSwitch(
+                        items = listOf("Bass", "Mids", "Treble").map { GlassTabItem(it) },
                         selectedIndex = bandGroup,
                         onSelect = { bandGroup = it },
                     )
@@ -396,6 +428,7 @@ internal fun EqualizerSheet(
                     TextButton(onClick = { deleteConfirmFor = eq.presetName }) { Text("Delete") }
                 }
             }
+        }
         }
     }
     nameDialogFor?.let { renaming ->
@@ -532,7 +565,13 @@ internal fun EqNativeSlider(
                     }
                 }
                 .clip(RoundedCornerShape(22.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                .background(
+                    if (LocalSheetGlass.current) {
+                        MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    },
+                )
                 .pointerInput(enabled) {
                     if (!enabled) return@pointerInput
                     detectVerticalDragGestures(

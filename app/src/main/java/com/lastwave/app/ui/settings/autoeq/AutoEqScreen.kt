@@ -4,6 +4,7 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardActions
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -68,6 +70,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -95,8 +98,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
-import com.lastwave.app.ui.common.ConnectedButtonGroup
-import com.lastwave.app.ui.common.ConnectedButtonItem
+import com.lastwave.app.ui.common.GlassTabItem
+import com.lastwave.app.ui.common.GlassTabSwitch
+import com.lastwave.app.ui.common.LocalSheetGlass
+import com.lastwave.app.ui.common.glassCard
 import com.lastwave.app.data.autoeq.AutoEqMeasurement
 import com.lastwave.app.data.autoeq.AutoEqState
 import com.lastwave.app.data.autoeq.AutoEqTargets
@@ -119,11 +124,40 @@ fun AutoEqDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-            AutoEqScreen(
-                onBack = onDismiss,
-                onOpenGraphicEq = onOpenGraphicEq,
-            )
+        val glassBackdrop = com.lastwave.app.ui.common.sheetGlassBackdrop()
+        val windowBlur = glassBackdrop == null &&
+            com.lastwave.app.ui.common.sheetWindowBlurSupported()
+        com.lastwave.app.ui.common.EdgeToEdgeDialogWindow(
+            blurBehind = windowBlur, dimAmount = 0.28f,
+        )
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = com.lastwave.app.ui.common.sheetContainerColor(
+                MaterialTheme.colorScheme.surface, glassBackdrop, windowBlur,
+            ),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ) {
+            Box(
+                Modifier.fillMaxSize().then(
+                    if (glassBackdrop != null) {
+                        Modifier.glassCard(
+                            RoundedCornerShape(0.dp),
+                            MaterialTheme.colorScheme.surface,
+                        )
+                    } else {
+                        Modifier
+                    },
+                ),
+            ) {
+                CompositionLocalProvider(
+                    LocalSheetGlass provides (glassBackdrop != null || windowBlur),
+                ) {
+                    AutoEqScreen(
+                        onBack = onDismiss,
+                        onOpenGraphicEq = onOpenGraphicEq,
+                    )
+                }
+            }
         }
     }
 }
@@ -194,10 +228,10 @@ fun AutoEqScreen(
 
         if (onOpenGraphicEq != null) {
             item {
-                ConnectedButtonGroup(
+                GlassTabSwitch(
                     items = listOf(
-                        ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
-                        ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
+                        GlassTabItem("Equalizer", Icons.Rounded.GraphicEq),
+                        GlassTabItem("Auto EQ", Icons.Rounded.Headphones),
                     ),
                     selectedIndex = 1,
                     onSelect = { if (it == 0) onOpenGraphicEq() },
@@ -368,10 +402,10 @@ private fun profileLabel(state: AutoEqState): String {
 
 @Composable
 private fun SectionCard(content: @Composable () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).glassCard(
+            RoundedCornerShape(28.dp), MaterialTheme.colorScheme.surfaceContainerLow,
+        ),
     ) {
         Column(Modifier.padding(20.dp)) { content() }
     }
@@ -387,10 +421,18 @@ private fun ProfileCard(
     viewModel: AutoEqViewModel,
 ) {
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).glassCard(
+            RoundedCornerShape(32.dp),
+            MaterialTheme.colorScheme.primaryContainer,
+            tint = MaterialTheme.colorScheme.primaryContainer,
+        ),
         shape = RoundedCornerShape(32.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        color = Color.Transparent,
+        contentColor = if (LocalSheetGlass.current) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onPrimaryContainer
+        },
     ) {
         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -418,8 +460,22 @@ private fun ProfileCard(
                     Text(stringResource(R.string.autoeq_custom_hint), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            Button(onClick = onSearch, enabled = !busy,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Button(
+                onClick = onSearch, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                colors = if (LocalSheetGlass.current) {
+                    ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
+                    )
+                } else {
+                    ButtonDefaults.buttonColors()
+                },
+                border = if (LocalSheetGlass.current) {
+                    BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))
+                } else {
+                    null
+                },
+            ) {
                 Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.autoeq_choose))
@@ -554,9 +610,13 @@ private fun FilterRow(
     onDelete: () -> Unit,
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).glassCard(
+            RoundedCornerShape(18.dp),
+            MaterialTheme.colorScheme.surfaceContainer,
+            backdropBlur = false,
+        ),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(

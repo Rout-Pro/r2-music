@@ -368,6 +368,11 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
 
         val artUri = artworkUrl ?: track?.artworkUrl.orEmpty()
         runCatching {
+            // Some OEM media hosts (OriginOS music card / Origin Island)
+            // only follow an active session and read the DISPLAY_* fields
+            // for their pill; re-assert active on every publish in case the
+            // ROM deactivated it when the task left the foreground.
+            if (!session.isActive) session.isActive = true
             session.setMetadata(
                 MediaMetadataCompat.Builder()
                     // Unique per track: the OriginOS music card ignores a new
@@ -415,10 +420,13 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                         OriginOsMusicCard.loopModeOf(state.shuffleEnabled, state.repeatMode).toLong(),
                     )
                     .apply {
-                        if (carSubtitle != null) {
-                            putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, track?.title.orEmpty())
-                            putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, carSubtitle)
-                        }
+                        // Always publish display title/subtitle: OEM island /
+                        // lock-screen cards render these, not TITLE/ARTIST.
+                        putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, track?.title.orEmpty())
+                        putString(
+                            MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE,
+                            carSubtitle ?: track?.artist.orEmpty(),
+                        )
                     }
                     .apply {
                         val art = sessionArtwork()
