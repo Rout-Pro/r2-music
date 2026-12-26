@@ -214,6 +214,54 @@ class JamPlaybackSync @Inject constructor(
                     }
                 }
         }
+
+        // 4. Outbound seeks: a local seek changes neither track nor play
+        // state, so the snapshot collector above never saw it and guests
+        // stayed on the old position. Watch for position jumps instead.
+        scope.launch {
+            var lastPosMs = -1L
+            var lastTrackId: String? = null
+            var lastAtMs = SystemClock.elapsedRealtime()
+            musicPlayer.progressState.collect { progress ->
+                val now = SystemClock.elapsedRealtime()
+                val session = jamRepository.sessionState.value as? JamSessionState.Active
+                val trackId = musicPlayer.state.value.current?.let {
+                    it.videoId?.takeIf(String::isNotBlank) ?: it.title
+                }
+                val playing = musicPlayer.state.value.isPlaying
+                if (session != null && lastPosMs >= 0 && trackId == lastTrackId &&
+                    now >= quietUntilMs
+                ) {
+                    val expected = lastPosMs + if (playing) now - lastAtMs else 0L
+                    val canControl = session.isHost ||
+                        session.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
+                    if (canControl && abs(progress.positionMs - expected) > 3000L) {
+                        lastBroadcastPositionMs = progress.positionMs
+                        quietUntilMs = now + 800L
+                        jamRepository.broadcastSeek(progress.positionMs)
+                    }
+                }
+                lastPosMs = progress.positionMs
+                lastTrackId = trackId
+                lastAtMs = now
+            }
+        }
+
+        // 5. Host heartbeat: guests drift apart over a long song with no
+        // events to correct them. A play-position ping every 8 s lets the
+        // existing drift check pull everyone back together.
+        scope.launch {
+            while (true) {
+                delay(8_000L)
+                val session = jamRepository.sessionState.value as? JamSessionState.Active
+                    ?: continue
+                if (!session.isHost || session.radio) continue
+                val st = musicPlayer.state.value
+                if (st.current != null && st.isPlaying && !st.isBuffering) {
+                    jamRepository.broadcastPlay(musicPlayer.progressState.value.positionMs)
+                }
+            }
+        }
     }
 
     /** Remembers where the live station is, from every server playback event. */
@@ -236,6 +284,7 @@ class JamPlaybackSync @Inject constructor(
             }
             is RemotePlaybackEvent.Pause -> { livePosMs = event.positionMs; livePlaying = false }
             is RemotePlaybackEvent.Seek -> { livePosMs = event.positionMs }
+            is RemotePlaybackEvent.QueueAdd -> Unit
         }
         liveAtMs = SystemClock.elapsedRealtime()
     }
@@ -246,7 +295,11 @@ class JamPlaybackSync @Inject constructor(
      * its own is undone and it rejoins the live position.
      */
     private fun enforceLive(session: JamSessionState.Active) {
-        if (!session.radio || session.isHost) return
+        // Radio stations and host-only rooms: guests follow the host clock.
+        // Collaborative rooms are left alone - anyone may pause or seek.
+        val followHost = session.radio ||
+            session.roomMode == JamProtocolConstants.MODE_HOST_ONLY
+        if (!followHost || session.isHost) return
         val live = liveTrack ?: return
         val nowElapsed = SystemClock.elapsedRealtime()
         if (nowElapsed < quietUntilMs) return
@@ -263,7 +316,7 @@ class JamPlaybackSync @Inject constructor(
             quietUntilMs = nowElapsed + 800L
             musicPlayer.pause()
         }
-        if (abs(musicPlayer.progressState.value.positionMs - expected) > 4000L) {
+        if (abs(musicPlayer.progressState.value.positionMs - expected) > 2500L) {
             quietUntilMs = nowElapsed + 800L
             musicPlayer.seekTo(expected)
         }
@@ -312,6 +365,41 @@ class JamPlaybackSync @Inject constructor(
                 val currentPos = musicPlayer.progressState.value.positionMs
                 if (abs(currentPos - event.positionMs) > DRIFT_SEEK_THRESHOLD_MS) {
                     musicPlayer.seekTo(event.positionMs)
+                }
+            }
+            is RemotePlaybackEvent.QueueAdd -> {
+                // Only the host's player owns the real queue; guests just see
+                // the shared list update. Songs already queued are skipped so
+                // the host's own request (echoed back) never doubles.
+                if (session.isMainHost) {
+                    val localIds = musicPlayer.state.value.queue
+                        .mapNotNull { it.videoId?.takeIf(String::isNotBlank) }.toSet()
+                    val localTitles = musicPlayer.state.value.queue
+                        .map { it.title.lowercase() }.toSet()
+                    event.queue.forEach { remote ->
+                        val isYoutubeId = remote.id.length == 11 &&
+                            remote.id.matches(YOUTUBE_ID_REGEX)
+                        if ((isYoutubeId && remote.id in localIds) ||
+                            remote.title.lowercase() in localTitles
+                        ) {
+                            return@forEach
+                        }
+                        musicPlayer.addToQueue(
+                            PlayableTrack(
+                                title = remote.title,
+                                artist = remote.artist,
+                                album = remote.album.orEmpty(),
+                                artworkUrl = remote.artworkUrl,
+                                durationMs = remote.durationMs ?: 0L,
+                                videoId = if (isYoutubeId) remote.id else null,
+                            ),
+                        )
+                        val by = remote.suggestedBy?.takeIf(String::isNotBlank)
+                        jamRepository.showNotice(
+                            if (by != null) "$by added \"${remote.title}\" to the queue"
+                            else "Added \"${remote.title}\" to the queue",
+                        )
+                    }
                 }
             }
             is RemotePlaybackEvent.FullSync -> {
