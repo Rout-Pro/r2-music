@@ -62,6 +62,7 @@ class LastWaveJamViewModel @Inject constructor(
     private val musicPlayer: MusicPlayer,
     private val settingsPreferences: SettingsPreferences,
     private val jamPlaybackSync: com.lastwave.app.playback.jam.JamPlaybackSync,
+    private val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
 ) : ViewModel() {
 
     private val _pendingRoomCode = MutableStateFlow("")
@@ -143,6 +144,20 @@ class LastWaveJamViewModel @Inject constructor(
                 participants = session.participants,
                 pendingInputCode = session.roomCode,
                 pendingDisplayName = session.displayName,
+                currentTrackTitle = title,
+                currentTrackArtist = artist,
+                currentArtworkUrl = artworkUrl,
+                isPlaying = isPlaying,
+                serverUrl = extra.serverUrl,
+            )
+            is JamSessionState.Reconnecting -> JamUiState(
+                sessionState = session,
+                roomCode = session.roomCode,
+                isConnecting = true,
+                errorMessage = "Connection lost - reconnecting to room ${session.roomCode} (try ${session.attempt})",
+                roomMode = mode,
+                pendingInputCode = session.roomCode,
+                pendingDisplayName = name,
                 currentTrackTitle = title,
                 currentTrackArtist = artist,
                 currentArtworkUrl = artworkUrl,
@@ -298,6 +313,43 @@ class LastWaveJamViewModel @Inject constructor(
 
     fun sendChat(text: String, replyToId: String? = null) {
         jamRepository.sendChat(text, replyToId)
+    }
+
+    // Guest queue requests: search a song, send it to the room queue.
+    private val _queueSearchResults =
+        MutableStateFlow<List<com.lastwave.app.data.music.YouTubeMusicTrack>>(emptyList())
+    val queueSearchResults: StateFlow<List<com.lastwave.app.data.music.YouTubeMusicTrack>> =
+        _queueSearchResults.asStateFlow()
+    private val _queueSearching = MutableStateFlow(false)
+    val queueSearching: StateFlow<Boolean> = _queueSearching.asStateFlow()
+
+    fun searchForQueue(query: String) {
+        val q = query.trim()
+        if (q.isEmpty()) {
+            _queueSearchResults.value = emptyList()
+            return
+        }
+        viewModelScope.launch {
+            _queueSearching.value = true
+            _queueSearchResults.value = runCatching {
+                innerTube.searchSongs(q, limit = 6)
+            }.getOrDefault(emptyList())
+            _queueSearching.value = false
+        }
+    }
+
+    fun requestQueueAdd(track: com.lastwave.app.data.music.YouTubeMusicTrack) {
+        jamRepository.requestQueueAdd(
+            TrackInfoPayload(
+                id = track.videoId,
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                artworkUrl = track.artworkUrl,
+                durationMs = track.durationSeconds?.times(1000L),
+            ),
+        )
+        _queueSearchResults.value = emptyList()
     }
 
     fun shareInvite(roomCode: String) {
