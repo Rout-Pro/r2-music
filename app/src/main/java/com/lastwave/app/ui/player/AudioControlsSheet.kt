@@ -366,8 +366,8 @@ internal fun AudioControlsSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var isLocked by remember { mutableStateOf(true) }
-    var currentSpeed by remember(state.speed) { mutableFloatStateOf(state.speed) }
-    var currentPitch by remember(state.pitch) { mutableFloatStateOf(state.pitch) }
+    var currentSpeed by remember(state.speed) { mutableFloatStateOf(state.speed.coerceIn(0.50f, 2.00f)) }
+    var currentPitch by remember(state.pitch) { mutableFloatStateOf(state.pitch.coerceIn(0.50f, 1.50f)) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -541,8 +541,8 @@ internal fun AudioControlsSheet(
                                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                     isLocked = !isLocked
                                     if (isLocked) {
-                                        currentPitch = currentSpeed
-                                        player.setPlaybackParameters(currentSpeed, currentSpeed)
+                                        currentPitch = currentSpeed.coerceAtMost(1.50f)
+                                        player.setPlaybackParameters(currentSpeed, currentPitch)
                                     }
                                 },
                                 label = {
@@ -622,16 +622,16 @@ internal fun AudioControlsSheet(
                         Slider(
                             value = currentSpeed,
                             onValueChange = { value ->
-                                val rounded = ((value * 100).roundToInt() / 100f).coerceIn(0.50f, 1.50f)
+                                val rounded = ((value * 100).roundToInt() / 100f).coerceIn(0.50f, 2.00f)
                                 currentSpeed = rounded
                                 if (isLocked) {
-                                    currentPitch = rounded
-                                    player.setPlaybackParameters(rounded, rounded)
+                                    currentPitch = rounded.coerceAtMost(1.50f)
+                                    player.setPlaybackParameters(rounded, currentPitch)
                                 } else {
                                     player.setPlaybackParameters(rounded, currentPitch)
                                 }
                             },
-                            valueRange = 0.50f..1.50f,
+                            valueRange = 0.50f..2.00f,
                             colors = SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,
                                 activeTrackColor = MaterialTheme.colorScheme.primary,
