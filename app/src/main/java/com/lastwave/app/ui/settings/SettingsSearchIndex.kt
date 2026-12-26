@@ -988,6 +988,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.floating_island",
+                    title = "Floating island",
+                    subtitle = "Origin Island music controller at the top of every screen",
+                    keywords = listOf(
+                        "island", "floating", "origin", "origin island", "floating island",
+                        "dynamic island", "pill", "music controller", "top player"
+                    ),
+                    icon = Icons.Rounded.BubbleChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.music_video_full_bleed",
                     title = "Full Screen Music Video",
                     subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",
