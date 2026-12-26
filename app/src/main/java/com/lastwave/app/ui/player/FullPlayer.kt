@@ -212,6 +212,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
@@ -2568,6 +2569,33 @@ internal fun FullPlayer(
                 modifier = Modifier.fillMaxSize(),
                 isOpen = isOpen,
             )
+            // Visualizer overlay: composed only while enabled, so the player
+            // layout is unchanged when it is off. Hidden while the FX sheet
+            // shows its own preview, so only one Visualizer runs at a time.
+            val visualizerEnabled by R2VisualizerPrefs.enabled.collectAsState()
+            LaunchedEffect(Unit) { R2VisualizerPrefs.init(context) }
+            if (visualizerEnabled && !showFx && currentTab == FullPlayerTab.NOW_PLAYING &&
+                R2VisualizerPrefs.hasPermission(context)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.Black.copy(alpha = 0.28f),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 28.dp)
+                        .padding(bottom = 176.dp)
+                        .fillMaxWidth(),
+                ) {
+                    R2VisualizerBars(
+                        isPlaying = state.isPlaying,
+                        color = ambientColor,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                    )
+                }
+            }
         }
     }
     if (showTrackMenu) {
@@ -2651,6 +2679,12 @@ internal fun FullPlayer(
         R2FxSheet(
             onDismiss = { showFx = false },
             onOpenEqualizer = { showFx = false; showEqualizer = true },
+            speed = state.speed,
+            pitch = state.pitch,
+            isPlaying = state.isPlaying,
+            onSpeedChange = player::setSpeed,
+            onPitchChange = player::setPitch,
+            onResetSpeedPitch = player::resetPlaybackParameters,
         )
     }
     if (showEqualizer) {
