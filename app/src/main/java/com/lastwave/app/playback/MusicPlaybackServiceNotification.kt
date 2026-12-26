@@ -444,7 +444,10 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
                 .setOngoing(state.isPlaying)
                 .setShowWhen(false)
                 .setCategory(Notification.CATEGORY_TRANSPORT)
-                .setColor(notificationPalette.primary)
+                // Colour from the artwork itself, so the system media card /
+                // Origin Island expansion carries the song's colour. Falls back
+                // to the theme palette when there is no artwork.
+                .setColor(artworkAccentColor(art) ?: notificationPalette.primary)
                 .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setStyle(mediaStyle)
                 .addAction(Notification.Action.Builder(likeIcon, likeLabel, serviceAction(ACTION_LIKE, 7)).build())
@@ -757,4 +760,54 @@ internal data class NotificationPalette(
             tertiary = 0xFFE7C089.toInt(),
         )
     }
+}
+
+/**
+ * Dominant saturated colour of the artwork, for the system media card /
+ * Origin Island accent. Samples a coarse grid and averages the colourful
+ * pixels; returns null for missing or near-grey artwork so callers keep
+ * their theme colour. Cheap enough to run on each notification rebuild
+ * (the bitmap is already decoded and scaled for the large icon).
+ */
+internal fun artworkAccentColor(art: Bitmap?): Int? {
+    if (art == null || art.width == 0 || art.height == 0) return null
+    return runCatching {
+        val stepX = (art.width / 24).coerceAtLeast(1)
+        val stepY = (art.height / 24).coerceAtLeast(1)
+        var rSum = 0L
+        var gSum = 0L
+        var bSum = 0L
+        var count = 0
+        var y = stepY / 2
+        while (y < art.height) {
+            var x = stepX / 2
+            while (x < art.width) {
+                val pixel = art.getPixel(x, y)
+                val r = android.graphics.Color.red(pixel)
+                val g = android.graphics.Color.green(pixel)
+                val b = android.graphics.Color.blue(pixel)
+                val max = maxOf(r, g, b)
+                val min = minOf(r, g, b)
+                // Skip near-grey / near-black / near-white pixels: they wash
+                // the accent out instead of carrying the artwork's colour.
+                if (max - min > 36 && max in 48..248) {
+                    rSum += r
+                    gSum += g
+                    bSum += b
+                    count++
+                }
+                x += stepX
+            }
+            y += stepY
+        }
+        if (count < 8) {
+            null
+        } else {
+            android.graphics.Color.rgb(
+                (rSum / count).toInt(),
+                (gSum / count).toInt(),
+                (bSum / count).toInt(),
+            )
+        }
+    }.getOrNull()
 }
