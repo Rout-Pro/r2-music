@@ -846,7 +846,7 @@ internal fun artworkAccentColor(art: Bitmap?): Int? {
 internal const val ISLAND_NOTIFICATION_ID = 4103
 private const val ISLAND_CHANNEL_ID = "r2_island_live"
 
-@Volatile private var islandSignature = ""
+@Volatile internal var islandSignature = ""
 @Volatile private var islandChannelEnsured = false
 
 internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerState) {
@@ -878,7 +878,7 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
                     setShowBadge(false)
                     setSound(null, null)
                     enableVibration(false)
-                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                    lockscreenVisibility = Notification.VISIBILITY_SECRET
                 },
             )
             islandChannelEnsured = true
@@ -891,7 +891,10 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
         // Music-first presentation, as close to vivo's Origin Island music
         // card as the promoted-notification rules allow: song title, artist
         // and album, large artwork, artwork colour, and full transport
-        // controls. ProgressStyle is the only promotable style that can
+        // look. No duplicate transport actions: the media card above it already
+        // carries Previous/Pause/Next, and VISIBILITY_SECRET keeps this
+        // companion off the lock screen so only one card shows there while
+        // the promoted island pill stays. ProgressStyle is the only promotable style that can
         // carry a live position; MediaStyle / custom RemoteViews / colorized
         // cards are explicitly ineligible for promotion, so the premium
         // music look has to come from these fields, not a custom layout.
@@ -913,24 +916,10 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
             .setWhen(System.currentTimeMillis() - state.positionMs.coerceAtLeast(0L))
             .setUsesChronometer(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
-            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setVisibility(Notification.VISIBILITY_SECRET)
+            .setDeleteIntent(serviceAction(ACTION_ISLAND_REPOST, 23))
             .setColor(accent)
             .setProgress(100, pct, duration <= 0)
-            .addAction(
-                Notification.Action.Builder(
-                    R.drawable.ic_widget_skip_previous, "Previous", serviceAction(ACTION_PREVIOUS, 20),
-                ).build(),
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    R.drawable.ic_widget_pause, "Pause", serviceAction(ACTION_TOGGLE, 21),
-                ).build(),
-            )
-            .addAction(
-                Notification.Action.Builder(
-                    R.drawable.ic_widget_skip_next, "Next", serviceAction(ACTION_NEXT, 22),
-                ).build(),
-            )
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) builder.setColorized(false)
         scaledBitmap(artworkBitmap, 384)?.let { builder.setLargeIcon(it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
