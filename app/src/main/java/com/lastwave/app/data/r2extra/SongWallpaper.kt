@@ -33,19 +33,27 @@ import kotlinx.coroutines.launch
  * Android lets the app read it. When it cannot be read (common on newer
  * Android), turning the toggle off or stopping playback clears back to the
  * system default wallpaper instead - the settings text says so plainly.
+ * Music off gives the old wallpaper back: stop/dismiss/service teardown
+ * restores immediately, pause restores after a short grace so a brief
+ * pause or track skip does not flicker the wallpaper. "Wallpaper is ours"
+ * is persisted, so even if the process dies mid-song the next stop can
+ * still restore - and the saved original is never overwritten by a song
+ * wallpaper.
  */
 object SongWallpaper {
     private const val PREFS = "r2_extras"
     private const val KEY_ENABLED = "song_wallpaper_enabled"
     private const val KEY_SAVED_ORIGINAL = "song_wallpaper_saved_original"
+    private const val KEY_WALLPAPER_OURS = "song_wallpaper_is_ours"
+    private const val PAUSE_RESTORE_GRACE_MS = 10_000L
     private const val ORIGINAL_FILE = "wallpaper_original.jpg"
     private const val ORIGINAL_LOCK_FILE = "wallpaper_original_lock.jpg"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var applyJob: Job? = null
+    private var restoreJob: Job? = null
 
     @Volatile private var lastAppliedTrackKey: String? = null
-    @Volatile private var wallpaperIsOurs: Boolean = false
 
     fun isEnabled(context: Context): Boolean =
         context.applicationContext
@@ -58,6 +66,8 @@ object SongWallpaper {
             .edit().putBoolean(KEY_ENABLED, enabled).apply()
         if (!enabled) {
             lastAppliedTrackKey = null
+            applyJob?.cancel()
+            restoreJob?.cancel()
             restore(context)
         }
     }
@@ -66,7 +76,14 @@ object SongWallpaper {
      * Called from the playback service whenever state/artwork publishes.
      * Cheap when nothing changed: one preference read and a string compare.
      */
-    fun onArtwork(context: Context, trackKey: String, artwork: Bitmap?) {
+    fun onArtwork(context: Context, trackKey: String, artwork: Bitmap?, isPlaying: Boolean) {
+        if (!isPlaying) {
+            // Paused (or notification dismissed into pause): music is off,
+            // so the user's own wallpaper comes back after a short grace.
+            onPlaybackPaused(context)
+            return
+        }
+        restoreJob?.cancel()
         if (artwork == null || trackKey.isBlank()) return
         if (trackKey == lastAppliedTrackKey) return
         if (!isEnabled(context)) return
@@ -85,11 +102,43 @@ object SongWallpaper {
         }
     }
 
-    /** Playback fully stopped (queue cleared): give the old wallpaper back. */
+    /**
+     * Paused: restore after a grace period. Resuming inside the grace
+     * cancels it (onArtwork), so brief pauses never flicker. A pending
+     * apply is dropped - a paused song must not set the wallpaper.
+     */
+    fun onPlaybackPaused(context: Context) {
+        applyJob?.cancel()
+        if (!isWallpaperOurs(context)) return
+        if (restoreJob?.isActive == true) return
+        val appContext = context.applicationContext
+        restoreJob = scope.launch {
+            delay(PAUSE_RESTORE_GRACE_MS)
+            lastAppliedTrackKey = null
+            restore(appContext)
+        }
+    }
+
+    /** Playback fully stopped (queue cleared): give the old wallpaper back now. */
     fun onPlaybackStopped(context: Context) {
-        if (!isEnabled(context)) return
         lastAppliedTrackKey = null
+        applyJob?.cancel()
+        restoreJob?.cancel()
         restore(context)
+    }
+
+    /** Service torn down / app closed while our wallpaper is up: restore now. */
+    fun onServiceDestroyed(context: Context) = onPlaybackStopped(context)
+
+    private fun isWallpaperOurs(context: Context): Boolean =
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_WALLPAPER_OURS, false)
+
+    private fun setWallpaperOurs(context: Context, ours: Boolean) {
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putBoolean(KEY_WALLPAPER_OURS, ours).apply()
     }
 
     private fun applyWallpaper(context: Context, artwork: Bitmap) {
@@ -122,11 +171,14 @@ object SongWallpaper {
 
         wm.setBitmap(output, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
         output.recycle()
-        wallpaperIsOurs = true
+        setWallpaperOurs(context, true)
     }
 
     private fun saveOriginalOnce(context: Context, wm: WallpaperManager) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Never save over the original while a song wallpaper is up: what
+        // Android would hand back then is our own blurred cover.
+        if (prefs.getBoolean(KEY_WALLPAPER_OURS, false)) return
         if (prefs.getBoolean(KEY_SAVED_ORIGINAL, false)) return
         // Mark first: even when Android refuses to share the current
         // wallpaper, we must not retry (and re-save our own) every track.
@@ -156,8 +208,8 @@ object SongWallpaper {
     }
 
     private fun restore(context: Context) {
-        if (!wallpaperIsOurs) return
-        wallpaperIsOurs = false
+        if (!isWallpaperOurs(context)) return
+        setWallpaperOurs(context, false)
         val appContext = context.applicationContext
         scope.launch {
             runCatching {
