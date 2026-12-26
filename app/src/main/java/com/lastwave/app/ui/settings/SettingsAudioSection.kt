@@ -412,9 +412,9 @@ internal fun AutoMixControlsCard(
     val isAuto = sliderValue.roundToInt() <= 11
     val displayValue = if (isAuto) "Auto" else "${sliderValue.roundToInt()}s"
     val durationDesc = if (isAuto) {
-        "Auto \u2022 Phrase-matched transition"
+        "DJ intensity: Auto \u2022 Phrase-matched transition"
     } else {
-        "${sliderValue.roundToInt()}s \u2022 Custom DJ blend"
+        "DJ intensity: ${sliderValue.roundToInt()}s \u2022 Custom DJ blend"
     }
 
     Card(
