@@ -379,6 +379,18 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                     .putString(MediaMetadataCompat.METADATA_KEY_TITLE, track?.title.orEmpty())
                     .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, track?.artist.orEmpty())
                     .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track?.album.orEmpty())
+                    // Extra fields island/media hosts (OriginOS card, Android 16
+                    // media controls) read for their expanded layouts.
+                    .putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ARTIST, track?.artist.orEmpty())
+                    .putString(
+                        MediaMetadataCompat.METADATA_KEY_DISPLAY_DESCRIPTION,
+                        track?.album.orEmpty(),
+                    )
+                    .apply {
+                        track?.trackNumber?.let {
+                            putLong(MediaMetadataCompat.METADATA_KEY_TRACK_NUMBER, it.toLong())
+                        }
+                    }
                     .apply {
                         // Same artwork keys Media3 (and SimpMusic) publish: the
                         // cover URL in the three URI keys, only when there is one.
