@@ -21,6 +21,11 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Android 16 Live Updates: lets the now-playing progress notification be
+         promoted to the status-bar chip / Origin Island where the phone allows it. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Smart alarm: wake-up playback at an exact time (user grants in Settings). -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- Target audio playback and known music players without requiring QUERY_ALL_PACKAGES -->
@@ -124,6 +129,8 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="lastwave" android:host="jam" />
                 <data android:scheme="lastwave" android:host="sync" />
+                <data android:scheme="r2music" android:host="jam" />
+                <data android:scheme="r2music" android:host="room" />
             </intent-filter>
 
             <!-- LastWave Jam web invite deep links (https://jam.clashgram.org/?code=...) -->
@@ -439,6 +446,15 @@
             <intent-filter>
                 <action android:name="com.lastwave.app.ACTION_CANCEL_DOWNLOAD" />
                 <action android:name="com.lastwave.app.ACTION_RECONNECT_DOWNLOAD" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Smart alarm wake-up (explicit PendingIntent only). -->
+        <receiver
+            android:name=".data.r2extra.SmartAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
 
