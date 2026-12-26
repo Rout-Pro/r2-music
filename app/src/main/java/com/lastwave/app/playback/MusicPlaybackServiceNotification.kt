@@ -153,6 +153,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         if (isServiceDestroyed) return
         val track = state.current
         if (track == null) {
+            com.lastwave.app.data.r2extra.SongWallpaper.onPlaybackStopped(this)
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)
@@ -175,6 +176,11 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
             if (!promoteForPlayback()) return
         }
         publishIslandNotification(state)
+        com.lastwave.app.data.r2extra.SongWallpaper.onArtwork(
+            this,
+            track.videoId ?: "${track.title}|${track.artist}",
+            artworkBitmap,
+        )
         val signature = "${track.title}|${track.artist}|${track.album}|${state.isPlaying}|${state.isBuffering}|${state.shuffleEnabled}|${state.repeatMode}|${trackLikeController.isLiked(track)}|$artworkUrl|${artworkBitmap != null}"
         if (!force && signature == notificationSignature) return
         val notification = runCatching {
