@@ -19,6 +19,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Vibration
@@ -542,6 +543,9 @@ fun SettingsScreen(
     val lastFmAuthUrl by viewModel.lastFmAuthUrl.collectAsStateWithLifecycle()
     val lastFmConnecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    var songWallpaperEnabled by remember {
+        mutableStateOf(com.lastwave.app.data.r2extra.SongWallpaper.isEnabled(context))
+    }
 
     // Last.fm web auth (Settings → Integrations): open the auth URL in Custom
     // Tabs the moment SettingsViewModel produces one.
@@ -756,6 +760,29 @@ fun SettingsScreen(
                     focusManager.clearFocus()
                     viewModel.clearSearch()
                     isSearchBarVisible = false
+                    // Entries that live outside the settings tabs open their
+                    // real screen directly - no dead search results.
+                    when {
+                        entry.id.startsWith("r2extras.") -> { onOpenR2Extras(); return@SettingsSearchResultsList }
+                        entry.id.startsWith("room.") -> { onOpenJam(); return@SettingsSearchResultsList }
+                        entry.id.startsWith("island.") -> {
+                            runCatching {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, "r2_island_live"),
+                                )
+                            }.onFailure {
+                                runCatching {
+                                    context.startActivity(
+                                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
+                                    )
+                                }
+                            }
+                            return@SettingsSearchResultsList
+                        }
+                    }
                     activeTab = entry.parentTab.takeUnless { it == SettingsTab.ROOT }
                     activeScrobbler = when (entry.id.substringBefore('.')) {
                         "librefm" -> ScrobblerSettingsPage.LIBREFM
@@ -878,7 +905,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(textContext.getString(R.string.set_playback_and_ui))
-                                SettingsGroup(rowCount = 3) { index, position ->
+                                SettingsGroup(rowCount = 4) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Palette,
@@ -898,7 +925,7 @@ fun SettingsScreen(
                                             onClick = { activeTab = SettingsTab.AUDIO },
                                             position = position,
                                         )
-                                        else -> SettingsActionCard(
+                                        2 -> SettingsActionCard(
                                             icon = Icons.Rounded.QueueMusic,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -908,6 +935,24 @@ fun SettingsScreen(
                                                 if (count > 0) textContext.getString(R.string.set_library_sub, (count).toString()) else textContext.getString(R.string.set_cat_lib_sub)
                                             },
                                             onClick = { activeTab = SettingsTab.LIBRARY },
+                                            position = position,
+                                        )
+                                        else -> SettingsToggleCard(
+                                            icon = Icons.Rounded.Wallpaper,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            title = "Song wallpaper",
+                                            subtitle = if (songWallpaperEnabled) {
+                                                "On - playing song's cover is your home wallpaper"
+                                            } else {
+                                                "Playing song's cover becomes your home wallpaper"
+                                            },
+                                            checked = songWallpaperEnabled,
+                                            isHighlighted = (highlightedSettingId == "root.song_wallpaper"),
+                                            onCheckedChange = { value ->
+                                                songWallpaperEnabled = value
+                                                com.lastwave.app.data.r2extra.SongWallpaper.setEnabled(context, value)
+                                            },
                                             position = position,
                                         )
                                     }
