@@ -257,10 +257,10 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "audio.automix",
-                    title = "AutoMix",
+                    title = "DJ Mode (AutoMix)",
                     subtitle = "Beat-matched, key-locked seamless dual-deck mixing",
                     keywords = listOf(
-                        "autodj", "automix", "camelot", "beat match", "dj blend",
+                        "dj mode", "autodj", "automix", "camelot", "beat match", "dj blend",
                         "transition", "crossfade", "phrase loop"
                     ),
                     icon = Icons.Rounded.Bolt,
