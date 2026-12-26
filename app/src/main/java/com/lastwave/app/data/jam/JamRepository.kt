@@ -32,6 +32,9 @@ import okhttp3.WebSocketListener
 sealed interface JamSessionState {
     data object Disconnected : JamSessionState
     data class Connecting(val roomCode: String? = null) : JamSessionState
+
+    /** The socket dropped mid-room; rejoining the same room automatically. */
+    data class Reconnecting(val roomCode: String, val attempt: Int) : JamSessionState
     data class Active(
         val roomCode: String,
         val userId: String,
@@ -77,6 +80,12 @@ sealed interface RemotePlaybackEvent {
     data class FullSync(val playback: PlaybackStatePayload) : RemotePlaybackEvent {
         override val fromUserId: String? = null
     }
+
+    /** Someone added songs to the shared queue; [queue] is the server's full list. */
+    data class QueueAdd(
+        val queue: List<TrackInfoPayload>,
+        override val fromUserId: String? = null,
+    ) : RemotePlaybackEvent
 }
 
 @Singleton
@@ -152,8 +161,25 @@ class JamRepository @Inject constructor(
         _notice.value = null
     }
 
+    fun showNotice(message: String) {
+        _notice.value = JamNotice(message)
+    }
+
     private var activeWebSocket: WebSocket? = null
     private var pendingAction: (() -> Unit)? = null
+
+    // Reconnect bookkeeping. [generation] invalidates callbacks from sockets
+    // we already replaced: a stale onClosed used to wipe the fresh session
+    // (and null its socket) whenever the user rejoined or switched rooms.
+    @Volatile private var generation = 0
+    @Volatile private var intentionalClose = false
+    @Volatile private var lastMessageAtMs = 0L
+    private var reconnectJob: Job? = null
+    private var watchdogJob: Job? = null
+    private var reconnectAttempt = 0
+    private var resumeRoomCode: String? = null
+    private var resumeDisplayName: String = "Listener"
+    @Volatile private var reconnecting = false
 
     var serverUrl: String = DEFAULT_JAM_SERVER_WS
 
@@ -180,6 +206,8 @@ class JamRepository @Inject constructor(
 
     fun createRoom(displayName: String, roomMode: String = JamProtocolConstants.MODE_COLLABORATIVE) {
         val trimmed = displayName.trim().takeIf { it.isNotEmpty() } ?: "Listener"
+        resumeRoomCode = null
+        resumeDisplayName = trimmed
         connectAndExecute {
             val payload = json.encodeToJsonElement(CreateRoomRequest(name = trimmed, roomMode = roomMode))
             sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_CREATE_ROOM, payload = payload))
@@ -200,6 +228,8 @@ class JamRepository @Inject constructor(
             return
         }
 
+        resumeRoomCode = code
+        resumeDisplayName = name
         connectAndExecute(code) {
             val payload = json.encodeToJsonElement(JoinRoomRequest(roomCode = code, name = name))
             sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_JOIN_ROOM, payload = payload))
@@ -207,6 +237,8 @@ class JamRepository @Inject constructor(
     }
 
     fun leaveRoom() {
+        intentionalClose = true
+        resumeRoomCode = null
         sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_LEAVE_ROOM))
         disconnect()
     }
@@ -215,7 +247,32 @@ class JamRepository @Inject constructor(
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return
         val payload = json.encodeToJsonElement(SendChatRequest(text = trimmed, replyToId = replyToId))
-        sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_SEND_CHAT, payload = payload))
+        if (!sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_SEND_CHAT, payload = payload))) {
+            _notice.value = JamNotice("Not connected - message was not sent")
+        }
+    }
+
+    /**
+     * Ask the room to queue [track]. The server appends it to the shared
+     * queue and tells everyone; the host's player picks it up from there.
+     */
+    fun requestQueueAdd(track: TrackInfoPayload) {
+        val session = _sessionState.value as? JamSessionState.Active
+        if (session == null) {
+            _notice.value = JamNotice("Join a room first, then add songs to its queue")
+            return
+        }
+        val payload = json.encodeToJsonElement(
+            PlaybackActionPayload(
+                action = JamProtocolConstants.ACTION_QUEUE_ADD,
+                track = track.copy(suggestedBy = track.suggestedBy ?: session.displayName),
+                clientTimeMs = System.currentTimeMillis(),
+                isPlaying = session.isPlaying,
+            ),
+        )
+        if (!sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_PLAYBACK_ACTION, payload = payload))) {
+            _notice.value = JamNotice("Not connected - song was not added")
+        }
     }
 
     /** Main host only: publish the upcoming queue so listeners can see it. */
@@ -307,9 +364,17 @@ class JamRepository @Inject constructor(
 
     private fun startPingLoop() {
         pingJob?.cancel()
+        lastMessageAtMs = System.currentTimeMillis()
         pingJob = scope.launch {
             while (isActive) {
                 delay(25_000L)
+                // A half-open socket (network switch, NAT timeout) never
+                // calls onFailure; silence this long means it is dead.
+                if (System.currentTimeMillis() - lastMessageAtMs > 80_000L) {
+                    Log.w(TAG, "Jam socket silent too long; forcing reconnect")
+                    activeWebSocket?.cancel()
+                    break
+                }
                 sendEnvelope(JamEnvelope(type = JamProtocolConstants.MSG_PING))
             }
         }
@@ -321,9 +386,33 @@ class JamRepository @Inject constructor(
     }
 
     private fun connectAndExecute(targetCode: String? = null, action: () -> Unit) {
-        disconnect()
-        _sessionState.value = JamSessionState.Connecting(targetCode)
+        reconnectJob?.cancel()
+        reconnecting = false
+        reconnectAttempt = 0
+        intentionalClose = false
+        openSocket(targetCode, action)
+    }
+
+    private fun openSocket(targetCode: String?, action: () -> Unit) {
+        val gen = ++generation
+        stopPingLoop()
+        activeWebSocket?.close(1000, "Replaced")
+        activeWebSocket = null
+        if (_sessionState.value !is JamSessionState.Reconnecting) {
+            _sessionState.value = JamSessionState.Connecting(targetCode)
+        }
         pendingAction = action
+
+        // Never sit on "Connecting" forever when the server is unreachable.
+        watchdogJob?.cancel()
+        watchdogJob = scope.launch {
+            delay(15_000L)
+            if (gen == generation && _sessionState.value is JamSessionState.Connecting) {
+                Log.w(TAG, "Jam connect timed out")
+                activeWebSocket?.cancel()
+                onSocketLost(gen, "Room server did not respond. Check your internet and try again.")
+            }
+        }
 
         val request = Request.Builder()
             .url(serverUrl)
@@ -331,6 +420,7 @@ class JamRepository @Inject constructor(
 
         activeWebSocket = okHttpClient.newWebSocket(request, object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
+                if (gen != generation) return
                 Log.d(TAG, "Jam WebSocket connected to $serverUrl")
                 startPingLoop()
                 pendingAction?.invoke()
@@ -338,23 +428,71 @@ class JamRepository @Inject constructor(
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                if (gen != generation) return
+                lastMessageAtMs = System.currentTimeMillis()
                 handleIncomingMessage(text)
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+                if (gen != generation) return
                 Log.d(TAG, "Jam WebSocket closed: $code / $reason")
-                stopPingLoop()
-                activeWebSocket = null
-                _sessionState.value = JamSessionState.Disconnected
+                onSocketLost(gen, "Connection to the room server was lost.")
             }
 
             override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+                if (gen != generation) return
                 Log.e(TAG, "Jam WebSocket error: ${t.message}", t)
-                stopPingLoop()
-                activeWebSocket = null
-                _sessionState.value = JamSessionState.Error(t.localizedMessage ?: "Connection failed")
+                onSocketLost(
+                    gen,
+                    "Could not reach the room server. Check your internet and try again.",
+                )
             }
         })
+    }
+
+    /**
+     * One place for every socket loss. Mid-room drops rejoin the same room
+     * with backoff; a failed first connect is a clear error, never a fake
+     * success and never an endless spinner.
+     */
+    private fun onSocketLost(gen: Int, message: String) {
+        if (gen != generation || intentionalClose) return
+        stopPingLoop()
+        watchdogJob?.cancel()
+        activeWebSocket = null
+        val code = resumeRoomCode
+        val wasInRoom = _sessionState.value is JamSessionState.Active ||
+            _sessionState.value is JamSessionState.Reconnecting
+        if (!wasInRoom || code.isNullOrBlank()) {
+            reconnecting = false
+            _sessionState.value = JamSessionState.Error(message)
+            return
+        }
+        if (reconnectAttempt >= 8) {
+            reconnecting = false
+            _sessionState.value = JamSessionState.Error(
+                "Connection lost and the room could not be rejoined. Join again with code $code.",
+            )
+            return
+        }
+        reconnectAttempt++
+        reconnecting = true
+        _sessionState.value = JamSessionState.Reconnecting(code, reconnectAttempt)
+        val backoffMs = minOf(30_000L, 2_000L shl (reconnectAttempt - 1))
+        reconnectJob?.cancel()
+        reconnectJob = scope.launch {
+            delay(backoffMs)
+            if (intentionalClose) return@launch
+            val name = resumeDisplayName
+            openSocket(code) {
+                val payload = json.encodeToJsonElement(
+                    JoinRoomRequest(roomCode = code, name = name),
+                )
+                sendEnvelope(
+                    JamEnvelope(type = JamProtocolConstants.MSG_JOIN_ROOM, payload = payload),
+                )
+            }
+        }
     }
 
     private fun handleIncomingMessage(text: String) {
@@ -364,6 +502,10 @@ class JamRepository @Inject constructor(
                 JamProtocolConstants.MSG_ROOM_CREATED -> {
                     val payload = envelope.payload?.let { json.decodeFromJsonElement<RoomCreatedPayload>(it) }
                     if (payload != null) {
+                        resumeRoomCode = payload.roomCode
+                        reconnecting = false
+                        reconnectAttempt = 0
+                        watchdogJob?.cancel()
                         val hostParticipant = ParticipantPayload(
                             userId = payload.userId,
                             name = payload.name.ifEmpty { "Host" },
@@ -388,6 +530,14 @@ class JamRepository @Inject constructor(
                 JamProtocolConstants.MSG_SYNC_STATE -> {
                     val payload = envelope.payload?.let { json.decodeFromJsonElement<SyncStatePayload>(it) }
                     if (payload != null) {
+                        resumeRoomCode = payload.roomCode
+                        resumeDisplayName = payload.name
+                        if (reconnecting) {
+                            _notice.value = JamNotice("Reconnected to room ${payload.roomCode}")
+                        }
+                        reconnecting = false
+                        reconnectAttempt = 0
+                        watchdogJob?.cancel()
                         _sessionState.value = JamSessionState.Active(
                             roomCode = payload.roomCode,
                             userId = payload.userId,
@@ -494,7 +644,15 @@ class JamRepository @Inject constructor(
                     val err = envelope.payload?.let { json.decodeFromJsonElement<ErrorPayload>(it) }
                     val message = err?.message ?: "Unknown server error"
                     Log.w(TAG, "Server error: $message")
-                    if (_sessionState.value is JamSessionState.Active) {
+                    if (reconnecting && err?.code == "room_not_found") {
+                        // The room ended while we were disconnected; say so plainly.
+                        reconnecting = false
+                        reconnectJob?.cancel()
+                        resumeRoomCode = null
+                        _sessionState.value = JamSessionState.Error(
+                            "The room ended while you were disconnected. Create or join a new room.",
+                        )
+                    } else if (_sessionState.value is JamSessionState.Active) {
                         // A rejected request inside a room must not eject you from it.
                         val limited = err != null && err.code == "rate_limited"
                         val retryAt = when {
@@ -532,11 +690,18 @@ class JamRepository @Inject constructor(
     private fun applyPlaybackAction(action: PlaybackActionPayload) {
         val current = _sessionState.value
         if (current is JamSessionState.Active) {
-            _sessionState.value = current.copy(
-                isPlaying = action.isPlaying,
-                positionMs = action.positionMs,
-                currentTrack = action.track ?: current.currentTrack,
-            )
+            _sessionState.value = if (action.action == JamProtocolConstants.ACTION_QUEUE_ADD) {
+                // queue_add carries the server's full shared queue; its
+                // position is the stale room position, not a seek.
+                current.copy(queue = action.queue ?: current.queue)
+            } else {
+                current.copy(
+                    isPlaying = action.isPlaying,
+                    positionMs = action.positionMs,
+                    currentTrack = action.track ?: current.currentTrack,
+                    queue = action.queue ?: current.queue,
+                )
+            }
         }
 
         scope.launch {
@@ -555,20 +720,36 @@ class JamRepository @Inject constructor(
                         _remotePlaybackEvents.emit(RemotePlaybackEvent.ChangeTrack(track, action.isPlaying, action.positionMs, action.fromUserId))
                     }
                 }
+                JamProtocolConstants.ACTION_QUEUE_ADD -> {
+                    _remotePlaybackEvents.emit(
+                        RemotePlaybackEvent.QueueAdd(action.queue.orEmpty(), action.fromUserId),
+                    )
+                }
+                JamProtocolConstants.ACTION_SKIP_NEXT -> {
+                    // The server follows a skip with change_track; nothing to
+                    // apply locally beyond that.
+                }
             }
         }
     }
 
-    private fun sendEnvelope(envelope: JamEnvelope) {
-        try {
+    /** False when there is no live socket, so callers never fake success. */
+    private fun sendEnvelope(envelope: JamEnvelope): Boolean {
+        return try {
             val text = json.encodeToString(envelope)
-            activeWebSocket?.send(text)
+            activeWebSocket?.send(text) == true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to send envelope: ${envelope.type}", e)
+            false
         }
     }
 
     private fun disconnect() {
+        generation++
+        reconnectJob?.cancel()
+        watchdogJob?.cancel()
+        reconnecting = false
+        reconnectAttempt = 0
         stopPingLoop()
         activeWebSocket?.close(1000, "Normal closure")
         activeWebSocket = null
