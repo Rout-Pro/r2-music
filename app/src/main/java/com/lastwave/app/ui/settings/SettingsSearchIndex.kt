@@ -2,6 +2,14 @@ package com.lastwave.app.ui.settings
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Notifications
+import androidx.compose.material.icons.rounded.Groups
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.Wallpaper
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Apps
@@ -1842,6 +1850,258 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.Download,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "About",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "root.song_wallpaper",
+                    title = "Song wallpaper",
+                    subtitle = "Playing song's cover becomes your home wallpaper",
+                    keywords = listOf("wallpaper", "song wallpaper", "home wallpaper", "cover wallpaper", "photo wallpaper", "background photo", "gaane ki photo", "wallpaper change", "blur wallpaper", "live wallpaper"),
+                    icon = Icons.Rounded.Wallpaper,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Playback & UI",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.share",
+                    title = "Share R2 Music",
+                    subtitle = "Send the APK file itself, or the permanent download link",
+                    keywords = listOf("share", "share app", "apk share", "app bhejo", "dost ko bhejo", "whatsapp share", "send app", "download link"),
+                    icon = Icons.Rounded.Share,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.concert",
+                    title = "Concert mode",
+                    subtitle = "Full-screen colour stage that pulses with the song",
+                    keywords = listOf("concert", "concert mode", "colour stage", "rang", "visual", "stage", "party screen"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.alarm",
+                    title = "Smart alarm",
+                    subtitle = "Wake up with your song, volume rises slowly",
+                    keywords = listOf("alarm", "smart alarm", "subah", "uthna", "wake up", "gaane se utho", "morning"),
+                    icon = Icons.Rounded.Alarm,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.playlist_lock",
+                    title = "Playlist lock",
+                    subtitle = "Lock a playlist with a PIN",
+                    keywords = listOf("playlist lock", "lock", "pin", "playlist pin", "band karo", "private playlist", "password"),
+                    icon = Icons.Rounded.Lock,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.download_quality",
+                    title = "Download quality (128 / 320 kbps)",
+                    subtitle = "Choose quality for new downloads",
+                    keywords = listOf("download quality", "128", "320", "kbps", "quality", "data saver", "download size"),
+                    icon = Icons.Rounded.CloudDownload,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.lyrics_translate",
+                    title = "Lyrics translate",
+                    subtitle = "Translate lyrics to Hindi or English",
+                    keywords = listOf("lyrics translate", "translate", "hindi lyrics", "english lyrics", "bol badlo", "anuvad", "translation"),
+                    icon = Icons.Rounded.Translate,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.recognize",
+                    title = "Recognize a song",
+                    subtitle = "Listen to a song around you and identify it",
+                    keywords = listOf("recognize", "gaana pehchano", "shazam", "identify song", "ye gaana kaun sa", "mic"),
+                    icon = Icons.Rounded.Mic,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.home",
+                    title = "R2 Extras",
+                    subtitle = "Share, concert, alarm, locks, wallpaper and more",
+                    keywords = listOf("r2 extras", "extras", "extra features", "naye feature"),
+                    icon = Icons.Rounded.Extension,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "room.listen_together",
+                    title = "Room - Listen Together",
+                    subtitle = "Create a room, share the code, listen in sync anywhere",
+                    keywords = listOf("room", "listen together", "jam", "dost ke saath", "sync", "group listening", "code", "saath gaana"),
+                    icon = Icons.Rounded.Groups,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Collaboration",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.mixer",
+                    title = "Mixer - 3D/8D/16D",
+                    subtitle = "Vocals, bass, reverb, echo and spatial audio in the player",
+                    keywords = listOf("mixer", "bass boost", "vocal", "reverb", "echo", "3d", "8d", "16d", "spatial", "sound effect", "bass"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.equalizer",
+                    title = "Equalizer",
+                    subtitle = "15-band equalizer and presets in the player",
+                    keywords = listOf("equalizer", "eq", "band", "bass mids treble", "sound tune"),
+                    icon = Icons.Rounded.Tune,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.autoeq",
+                    title = "AutoEQ",
+                    subtitle = "Headphone correction for your exact headphones",
+                    keywords = listOf("autoeq", "auto eq", "headphone correction", "headphones", "earbuds"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "island.origin",
+                    title = "Origin Island",
+                    subtitle = "Song pill in vivo Origin Island - notification channel settings",
+                    keywords = listOf("origin island", "island", "vivo island", "dynamic island", "pill", "live update", "notification"),
+                    icon = Icons.Rounded.Notifications,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "About",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.sleep_timer",
+                    title = "Sleep timer",
+                    subtitle = "Stop playback after a set time, with fade-out",
+                    keywords = listOf("sleep timer", "timer", "band ho jaye", "sone ka timer", "auto stop"),
+                    icon = Icons.Rounded.Bedtime,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.visualizer",
+                    title = "Visualizer",
+                    subtitle = "Animated bars that move with the music in the player",
+                    keywords = listOf("visualizer", "bars", "animation", "music visual"),
+                    icon = Icons.Rounded.BarChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "root.device_songs",
+                    title = "Device Songs",
+                    subtitle = "Songs stored on this phone",
+                    keywords = listOf("device songs", "phone ke gaane", "local songs", "offline songs", "memory card"),
+                    icon = Icons.Rounded.QueueMusic,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ROOT,
+                    section = "Playback & UI",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "about.stats",
+                    title = "Listening Report",
+                    subtitle = "Your plays, top songs and artists in Stats",
+                    keywords = listOf("stats", "report", "kitna suna", "top songs", "listening"),
+                    icon = Icons.Rounded.BarChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
                     section = "About",
                     type = EntryType.ACTION,
