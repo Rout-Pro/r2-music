@@ -751,6 +751,10 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setMiniPlayerTimelineEnabled(enabled)
     }
 
+    fun setFloatingIslandEnabled(enabled: Boolean) = launchSettingsAction("update floating island setting") {
+        settingsPreferences.setFloatingIslandEnabled(enabled)
+    }
+
     fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
         settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
     }
