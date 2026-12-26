@@ -259,6 +259,8 @@ data class MiscSettings(
     /** When true, shows floating button now playing instead of the bottom mini player card (Settings -> Experimental). */
     val buttonNowPlayingEnabled: Boolean = false,
     val miniPlayerTimelineEnabled: Boolean = false,
+    /** Floating Origin Island pill/card at the top of every screen. On by default. */
+    val floatingIslandEnabled: Boolean = true,
     /** Opt-in: show the active synced lyric line above the progress bar on Now Playing. */
     val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
@@ -619,6 +621,7 @@ class SettingsPreferences @Inject constructor(
         val SYSTEM_EFFECTS_MODE = booleanPreferencesKey("lw_system_effects_mode")
         val BUTTON_NOW_PLAYING_ENABLED = booleanPreferencesKey("lw_button_now_playing_enabled")
         val MINI_PLAYER_TIMELINE_ENABLED = booleanPreferencesKey("lw_mini_player_timeline_enabled")
+        val FLOATING_ISLAND_ENABLED = booleanPreferencesKey("lw_floating_island_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
@@ -712,6 +715,7 @@ class SettingsPreferences @Inject constructor(
                 systemEffectsMode = p.readSafely(Keys.SYSTEM_EFFECTS_MODE) ?: false,
                 buttonNowPlayingEnabled = p.readSafely(Keys.BUTTON_NOW_PLAYING_ENABLED) ?: false,
                 miniPlayerTimelineEnabled = p.readSafely(Keys.MINI_PLAYER_TIMELINE_ENABLED) ?: false,
+                floatingIslandEnabled = p.readSafely(Keys.FLOATING_ISLAND_ENABLED) ?: true,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
@@ -1185,6 +1189,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setMiniPlayerTimelineEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.MINI_PLAYER_TIMELINE_ENABLED] = enabled }
+    }
+
+    suspend fun setFloatingIslandEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.FLOATING_ISLAND_ENABLED] = enabled }
     }
 
     suspend fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) {
