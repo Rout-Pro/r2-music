@@ -862,7 +862,7 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
         0
     }
     // State emits several times a second; only repost when the pill would change.
-    val signature = "${track.title}|${track.artist}|$pct|${artworkBitmap != null}"
+    val signature = "${track.title}|${track.artist}|${track.album}|$pct|${artworkBitmap != null}"
     if (signature == islandSignature) return
     islandSignature = signature
     runCatching {
@@ -888,19 +888,39 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
         } else {
             @Suppress("DEPRECATION") Notification.Builder(this)
         }
+        // Music-first presentation, as close to vivo's Origin Island music
+        // card as the promoted-notification rules allow: song title, artist
+        // and album, large artwork, artwork colour, and full transport
+        // controls. ProgressStyle is the only promotable style that can
+        // carry a live position; MediaStyle / custom RemoteViews / colorized
+        // cards are explicitly ineligible for promotion, so the premium
+        // music look has to come from these fields, not a custom layout.
+        val accent = artworkAccentColor(artworkBitmap) ?: notificationPalette.primary
         builder
-            .setSmallIcon(R.drawable.ic_launcher_logo)
+            .setSmallIcon(R.drawable.ic_wave_widget_music)
             .setContentTitle(track.title)
-            .setContentText(track.artist)
-            .setSubText("R2 Music")
+            .setContentText(
+                listOfNotNull(track.artist, track.album?.takeIf { it.isNotBlank() })
+                    .joinToString(" \u2022 "),
+            )
+            .setSubText("Now playing \u2022 R2 Music")
             .setContentIntent(openAppPendingIntent())
             .setOnlyAlertOnce(true)
             .setOngoing(true)
-            .setShowWhen(false)
+            // Elapsed song time in the expanded card, counting up from the
+            // real position like a music player, not a download ETA.
+            .setShowWhen(true)
+            .setWhen(System.currentTimeMillis() - state.positionMs.coerceAtLeast(0L))
+            .setUsesChronometer(true)
             .setCategory(Notification.CATEGORY_PROGRESS)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setColor(artworkAccentColor(artworkBitmap) ?: notificationPalette.primary)
+            .setColor(accent)
             .setProgress(100, pct, duration <= 0)
+            .addAction(
+                Notification.Action.Builder(
+                    R.drawable.ic_widget_skip_previous, "Previous", serviceAction(ACTION_PREVIOUS, 20),
+                ).build(),
+            )
             .addAction(
                 Notification.Action.Builder(
                     R.drawable.ic_widget_pause, "Pause", serviceAction(ACTION_TOGGLE, 21),
@@ -911,7 +931,8 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
                     R.drawable.ic_widget_skip_next, "Next", serviceAction(ACTION_NEXT, 22),
                 ).build(),
             )
-        scaledBitmap(artworkBitmap, 256)?.let { builder.setLargeIcon(it) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) builder.setColorized(false)
+        scaledBitmap(artworkBitmap, 384)?.let { builder.setLargeIcon(it) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
         }
@@ -928,10 +949,20 @@ internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerSt
                         ),
                     )
                     .setProgress(pct)
+                // The tracker riding the progress bar is the song's own
+                // artwork, circular-cropped - the closest a promoted card
+                // gets to vivo's music island artwork dot.
                 runCatching {
-                    style.setProgressTrackerIcon(
-                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_launcher_logo),
-                    )
+                    val tracker = circularArtwork(artworkBitmap)
+                    if (tracker != null) {
+                        style.setProgressTrackerIcon(
+                            android.graphics.drawable.Icon.createWithBitmap(tracker),
+                        )
+                    } else {
+                        style.setProgressTrackerIcon(
+                            android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_wave_widget_music),
+                        )
+                    }
                 }
                 builder.setStyle(style)
             }
@@ -954,4 +985,21 @@ internal fun MusicPlaybackService.cancelIslandNotification() {
     runCatching {
         getSystemService(NotificationManager::class.java)?.cancel(ISLAND_NOTIFICATION_ID)
     }
+}
+
+/** Circular crop of the artwork for the island progress tracker. */
+private fun circularArtwork(art: Bitmap?): Bitmap? {
+    val src = scaledBitmap(art, 128) ?: return null
+    return runCatching {
+        val size = minOf(src.width, src.height).coerceAtLeast(1)
+        val out = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(out)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_IN)
+        val left = (src.width - size) / 2f
+        val top = (src.height - size) / 2f
+        canvas.drawBitmap(src, -left, -top, paint)
+        out
+    }.getOrNull()
 }
