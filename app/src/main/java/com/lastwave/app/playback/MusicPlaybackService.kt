@@ -989,6 +989,13 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
 
     override fun onDestroy() {
         MediaControlDiagnostics.event("service-destroyed owner=$notificationOwnerId sid=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
+        // App closed / service torn down: song wallpaper must not outlive
+        // the music - give the user's own wallpaper back immediately.
+        // Skipped only when a new play request is already starting the
+        // next service, whose playback keeps the song wallpaper.
+        if (!musicPlayer.foregroundStartPending) {
+            com.lastwave.app.data.r2extra.SongWallpaper.onServiceDestroyed(this)
+        }
         isServiceDestroyed = true
         if (activeServiceGen.get() == serviceGeneration) musicPlayer.stopServiceUnlessStarting = null
         carConnection.type.removeObserver(carConnectionObserver)
