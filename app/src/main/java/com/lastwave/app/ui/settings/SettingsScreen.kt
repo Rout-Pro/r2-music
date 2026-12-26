@@ -100,7 +100,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.ArrowBack
@@ -218,7 +217,6 @@ import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.SwitchAccount
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
@@ -418,7 +416,7 @@ enum class SettingsTab(
         titleRes = R.string.settings_integrations,
         subtitleRes = R.string.settings_integrations_sub,
         title = "Integrations",
-        subtitle = "Discord Rich Presence & Wear OS",
+        subtitle = "Wear OS",
         icon = Icons.Rounded.Devices,
     ),
     LIBRARY(
@@ -439,7 +437,7 @@ enum class SettingsTab(
         titleRes = R.string.set_cat_about,
         subtitleRes = R.string.set_cat_about_sub,
         title = "About",
-        subtitle = "Version info, Telegram community, GitHub repository",
+        subtitle = "Version info, GitHub repository",
         icon = Icons.Rounded.Info,
     ),
     LYRICS(
@@ -533,8 +531,6 @@ fun SettingsScreen(
     val internalDirectAvailability by viewModel.internalDirectAvailability.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
-    val discordPresenceEnabled by viewModel.discordPresenceEnabled.collectAsStateWithLifecycle()
-    val discordShowWhenPaused by viewModel.discordShowWhenPaused.collectAsStateWithLifecycle()
     val isLastFmConnected by viewModel.isLastFmConnected.collectAsStateWithLifecycle()
     val listenBrainzAccount by viewModel.listenBrainzAccount.collectAsStateWithLifecycle()
     val libreFmAccount by viewModel.libreFmAccount.collectAsStateWithLifecycle()
@@ -970,41 +966,6 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.INTEGRATIONS -> {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.set_discord_title))
-                                SettingsGroup(rowCount = if (discordPresenceEnabled) 2 else 1) { index, position ->
-                                    when (index) {
-                                        0 -> SettingsToggleCard(
-                                            icon = SettingsServiceGlyphs.Discord,
-                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.set_discord_title),
-                                            subtitle = stringResource(
-                                                if (discordPresenceEnabled) R.string.set_discord_on else R.string.set_discord_off,
-                                            ),
-                                            checked = discordPresenceEnabled,
-                                            onCheckedChange = viewModel::setDiscordPresenceEnabled,
-                                            position = position,
-                                            isHighlighted = highlightedSettingId == "discord.presence",
-                                        )
-                                        else -> SettingsToggleCard(
-                                            icon = Icons.Rounded.Pause,
-                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = stringResource(R.string.set_discord_paused_title),
-                                            subtitle = stringResource(
-                                                if (discordShowWhenPaused) R.string.set_discord_paused_on else R.string.set_discord_paused_off,
-                                            ),
-                                            checked = discordShowWhenPaused,
-                                            onCheckedChange = viewModel::setDiscordShowWhenPaused,
-                                            position = position,
-                                            isHighlighted = highlightedSettingId == "discord.paused",
-                                        )
-                                    }
-                                }
-                            }
-                        }
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.set_cat_wear))
@@ -2829,52 +2790,9 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
                     var crashReporting by remember { mutableStateOf(com.lastwave.app.diagnostics.SentryReporting.isEnabled(context)) }
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
-                                icon = Icons.AutoMirrored.Rounded.Send,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_updates_support),
-                                subtitle = stringResource(R.string.set_tg_sub),
-                                onClick = {
-                                    if (!openTelegramChannel(context, "clashprojects")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.telegram_support"),
-                            )
-                            1 -> SettingsActionCard(
-                                icon = Icons.Rounded.Group,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.set_discord_support),
-                                subtitle = stringResource(R.string.set_discord_support_sub),
-                                onClick = {
-                                    val discordIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://discord.gg/TMCEPSUNk2"))
-                                    if (!startActivitySafely(context, discordIntent)) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.discord_support"),
-                            )
-                            2 -> SettingsActionCard(
-                                icon = Icons.Rounded.AutoAwesome,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_more_from_us),
-                                subtitle = stringResource(R.string.set_more_apps_sub),
-                                onClick = {
-                                    if (!openTelegramChannel(context, "MaterialYouApp")) {
-                                        viewModel.showToast(context.getString(R.string.toast_no_browser_tg))
-                                    }
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "about.more_apps"),
-                            )
-                            3 -> SettingsActionCard(
                                 icon = Icons.Rounded.Code,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -2884,7 +2802,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.diagnostics"),
                             )
-                            4 -> SettingsToggleCard(
+                            1 -> SettingsToggleCard(
                                 icon = Icons.Rounded.BugReport,
                                 iconContainer = MaterialTheme.colorScheme.errorContainer,
                                 iconTint = MaterialTheme.colorScheme.onErrorContainer,

@@ -14,6 +14,9 @@ import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.util.normalizedDiscoveryKey
 import com.lastwave.app.data.local.SessionPreferences
+import com.lastwave.app.data.network.NetworkMonitor
+import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
+import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.model.RecentTrack
@@ -110,7 +113,23 @@ class FeedViewModel @Inject constructor(
     private val songPlayStatsDao: SongPlayStatsDao,
     private val tasteProfileProvider: TasteProfileProvider,
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
+    // Nullable with defaults like previewQueueRepository so unit tests can
+    // construct this ViewModel without them; Hilt always supplies both.
+    networkMonitor: NetworkMonitor? = null,
+    playlistRepository: PlaylistRepository? = null,
 ) : ViewModel() {
+
+    /** False drives the offline-first home (device songs + downloads only). */
+    val isOnline: StateFlow<Boolean> = networkMonitor?.isOnline ?: MutableStateFlow(true)
+
+    /** Songs in the built-in Local songs playlist; null until first read. */
+    val deviceSongCount: StateFlow<Int?> = playlistRepository?.playlists
+        ?.map { playlists ->
+            playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }?.tracks?.size
+        }
+        ?.distinctUntilChanged()
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        ?: MutableStateFlow(null)
 
     val previewQueues: StateFlow<List<com.lastwave.app.data.queue.PreviewQueue>> = combine(
         previewQueueRepository?.previewQueues ?: MutableStateFlow(emptyList()),

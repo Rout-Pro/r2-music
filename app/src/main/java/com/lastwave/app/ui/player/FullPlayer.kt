@@ -327,8 +327,6 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
-import com.lastwave.app.ui.support.LocalSupportPrompt
-import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
@@ -430,12 +428,6 @@ internal fun FullPlayer(
     val textContext = LocalContext.current
 
     val track = state.current ?: return
-    val supportArtworkVisible = LocalSupportPrompt.current?.artworkVisible == true
-    val supportArtworkAlpha by animateFloatAsState(
-        targetValue = if (supportArtworkVisible) 0f else 1f,
-        animationSpec = ExpressiveMotion.effectsDefault(),
-        label = "supportArtworkAlpha",
-    )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
     val ambientActive = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
@@ -624,6 +616,7 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
+    var showFx by remember { mutableStateOf(false) }
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
@@ -928,7 +921,7 @@ internal fun FullPlayer(
             resetKey = videoFullscreenActive,
             onBack = { isVideoFullscreen = false },
         ) {
-            SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
+            Box(Modifier.fillMaxSize()) {
                 FullscreenLandscapeVideoStage(
                     track = track,
                     musicPlayer = player,
@@ -1043,7 +1036,7 @@ internal fun FullPlayer(
                 )
             }
             val heroAlpha by animateFloatAsState(
-                targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING && !supportArtworkVisible) 1f else 0f,
+                targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING) 1f else 0f,
                 animationSpec = tween(280, easing = FastOutSlowInEasing),
                 label = "heroAlpha",
             )
@@ -1903,9 +1896,8 @@ internal fun FullPlayer(
                                         }
                                     }
 
-                                    SupportPromptArtwork(
+                                    Box(
                                         modifier = Modifier.fillMaxWidth().weight(1f),
-                                        accent = ambientColor,
                                     ) {
                                     BoxWithConstraints(
                                         modifier = Modifier
@@ -2564,7 +2556,7 @@ internal fun FullPlayer(
                     onEnterPortraitFullscreen = { videoFullBleedOverride = false },
                     fullBleed = true,
                     modifier = Modifier.fillMaxSize(),
-                    artworkAlpha = supportArtworkAlpha,
+                    artworkAlpha = 1f,
                     overlay = playerContent,
                 )
             } else {
@@ -2652,6 +2644,13 @@ internal fun FullPlayer(
             onDismiss = { showAudioControls = false },
             onOpenEqualizer = { showEqualizer = true },
             onOpenAutoEq = { showAutoEq = true },
+            onOpenFx = { showAudioControls = false; showFx = true },
+        )
+    }
+    if (showFx) {
+        R2FxSheet(
+            onDismiss = { showFx = false },
+            onOpenEqualizer = { showFx = false; showEqualizer = true },
         )
     }
     if (showEqualizer) {

@@ -88,6 +88,8 @@ class NativeProcessingAudioSink(
     /** Loudness normalization; only touches the processed (non-bit-perfect) output. */
     private val loudness: LoudnessStage? = null,
     spatialisation: () -> Boolean = { false },
+    /** R2 Music FX (mixer + spatial motion); only touches the processed output. */
+    private val fxStage: R2FxStage = R2FxStage(),
 ) : AudioSink {
     private val spatial = SpatialStage(spatialisation)
     private var activeDelegate: DefaultAudioSink = fallbackDelegate
@@ -1372,6 +1374,7 @@ class NativeProcessingAudioSink(
         autoMixTaps.eq.process(output, outputChannelCount, processor.nativeOutputSampleRate, mediaUs)
         autoMixTaps.level.process(output, outputChannelCount, processor.nativeOutputSampleRate)
         spatial.process(output, outputChannelCount, processor.nativeOutputSampleRate)
+        fxStage.process(output, outputChannelCount, processor.nativeOutputSampleRate)
     }
 
     override fun playToEndOfStream() {
@@ -2306,6 +2309,7 @@ class NativeProcessingAudioSink(
         autoMixTaps.eq.resetFilter()
         autoMixTaps.kicks.reset()
         spatial.flush()
+        fxStage.flush()
         clearPending()
         clearEndOfStream()
         exclusiveEnded = false

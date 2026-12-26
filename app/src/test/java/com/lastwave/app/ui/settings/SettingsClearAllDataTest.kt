@@ -77,7 +77,6 @@ class SettingsClearAllDataTest {
     private val lastFmTransfer = mockk<com.lastwave.app.data.scrobbler.LastFmTransfer>(relaxed = true)
     private val listenBrainzClient = mockk<com.lastwave.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
     private val libreFmClient = mockk<com.lastwave.app.data.scrobbler.LibreFmClient>(relaxed = true)
-    private val discordPresencePreferences = mockk<com.lastwave.app.presence.DiscordPresencePreferences>(relaxed = true)
     private val equalizerPreferences = mockk<com.lastwave.app.data.local.EqualizerPreferences>(relaxed = true)
     private val loudnessPrefs = mockk<com.lastwave.app.playback.LoudnessPrefs>(relaxed = true)
     private val ytAuthManager = mockk<com.lastwave.app.data.ytmusic.YtMusicAuthManager>(relaxed = true)
@@ -107,8 +106,6 @@ class SettingsClearAllDataTest {
         every { playlistRepository.playlists } returns MutableStateFlow(emptyList())
         every { scrobblerPreferences.settings } returns MutableStateFlow(ScrobblerSettings())
         every { extraScrobblerPreferences.account(any()) } returns MutableStateFlow(com.lastwave.app.data.scrobbler.ScrobblerAccount())
-        every { discordPresencePreferences.enabled } returns MutableStateFlow(true)
-        every { discordPresencePreferences.showWhenPaused } returns MutableStateFlow(false)
         every { equalizerPreferences.settings } returns MutableStateFlow(EqualizerSettings())
         every { loudnessPrefs.settings } returns MutableStateFlow(LoudnessSettings())
         every { ytAuthManager.connection } returns MutableStateFlow(YtConnection.DISCONNECTED)
@@ -155,7 +152,6 @@ class SettingsClearAllDataTest {
             tasteProfileProvider = tasteProfileProvider,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
-            discordPresencePreferences = discordPresencePreferences,
             equalizerPreferences = equalizerPreferences,
             loudnessPrefs = loudnessPrefs,
             ytAuthManager = ytAuthManager,

@@ -1853,6 +1853,8 @@ class MusicPlayer @Inject constructor(
         effects: AudioEffectsEngine = audioEffectsEngine,
         handleAudioFocus: Boolean = true,
     ): ExoPlayer {
+        // Idempotent; covers both decks since every player is built here.
+        R2FxSettings.init(appContext)
         playbackBandwidthSampling.value
         val resolving = ResolvingDataSource.Factory(cacheDataSourceFactory) { dataSpec ->
             val placeholder = dataSpec.uri.takeIf { it.scheme == "lastwave" }
@@ -2040,6 +2042,7 @@ class MusicPlayer @Inject constructor(
                     internalDirect = internalDirectOutput,
                     loudness = LoudnessStage(loudnessPrefs.settings, loudnessAlbumKey),
                     spatialisation = { spatialisationPref },
+                    fxStage = R2FxStage(),
                 ).also { createdSink ->
                     createdSink.setUsbVolumeMode(
                         forceSoftware = exclusiveUsbOutput.isForceSoftwareVolume(),

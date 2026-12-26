@@ -146,7 +146,7 @@
     <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
     <string name="settings_discord_sub">Control how your listening appears on Discord</string>
     <string name="settings_integrations">Integrations</string>
-    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
+    <string name="settings_integrations_sub">Wear OS</string>
     <string name="settings_music_video">Music Video</string>
     <string name="settings_music_video_on">Watch synced music videos in Now Playing menu</string>
     <string name="settings_music_video_off">Disabled (enable to watch synced video in player menu)</string>
@@ -864,6 +864,15 @@
     <string name="feed_retry">Retry</string>
     <string name="feed_update_error">Couldn\'t update your feed. Please try again.</string>
     <string name="feed_quick_access">Quick access</string>
+    <string name="feed_device_songs">Device Songs</string>
+    <string name="feed_device_songs_count">%1$d songs on this device</string>
+    <string name="feed_device_songs_sub">Music stored on this phone</string>
+    <string name="feed_device_songs_empty_sub">Tap to scan music on this phone</string>
+    <string name="feed_offline_title">You\'re offline</string>
+    <string name="feed_offline_sub">Online shelves are paused — device songs still play.</string>
+    <string name="feed_offline_sub_count">%1$d device songs ready — no internet needed.</string>
+    <string name="feed_downloads">Downloads</string>
+    <string name="feed_downloads_sub">Downloaded songs, no internet needed</string>
     <string name="feed_your_sound">My genres</string>
     <string name="feed_your_sound_sub">Tap a vibe to start instant radio</string>
     <string name="feed_picked_you">Picked for you</string>
@@ -1177,7 +1186,7 @@
     <string name="set_cat_data">Data &amp; Storage</string>
     <string name="set_cat_data_sub">Backup &amp; Restore, Cache clearing, CSV history, Reset data</string>
     <string name="set_cat_about">About &amp; System</string>
-    <string name="set_cat_about_sub">App language, Updates, Community, Diagnostics, Source code</string>
+    <string name="set_cat_about_sub">App language, Updates, Diagnostics, Source code</string>
     <string name="set_dlq_suffix">Lossless &amp; YouTube</string>
     <string name="battery_restricted_warning">Music will stop in the background. Set App info → Battery to Unrestricted.</string>
     <string name="set_battery_restricted">Restricted • Tap to exempt from Samsung Device Care / sleeping apps</string>

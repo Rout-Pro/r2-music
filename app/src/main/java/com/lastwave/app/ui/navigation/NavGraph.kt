@@ -37,6 +37,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
+import com.lastwave.app.data.playlist.PlaylistRepository
+import com.lastwave.app.data.playlist.SavedPlaylist
+import com.lastwave.app.ui.playlist.LocalMusicHub
 import com.lastwave.app.data.model.AuthState
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.auth.LoginScreen
@@ -58,6 +62,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 /** Thin bridge so LastWaveNavHost (a plain composable, no direct Hilt
  *  singleton access) can observe GenreExplorer's pending genre and
@@ -72,6 +77,31 @@ class ArtistAlbumNavBridge @Inject constructor(val navigator: ArtistAlbumNavigat
 
 @HiltViewModel
 class AppRouteNavBridge @Inject constructor(val routeNavigator: AppRouteNavigator) : ViewModel()
+
+/**
+ * Resolves the built-in Local songs playlist for the Device Songs route.
+ * Observes the live playlists flow (not a one-shot snapshot) so tracks a
+ * scan merges in appear without leaving and re-entering the screen.
+ */
+@HiltViewModel
+class DeviceSongsViewModel @Inject constructor(
+    playlistRepository: PlaylistRepository,
+) : ViewModel() {
+    val playlist: kotlinx.coroutines.flow.StateFlow<SavedPlaylist?> =
+        playlistRepository.playlists
+            .map { playlists -> playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE } }
+            .stateIn(
+                scope = viewModelScope,
+                started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000),
+                initialValue = null,
+            )
+
+    init {
+        viewModelScope.launch {
+            runCatching { playlistRepository.ensureLocalSongs() }
+        }
+    }
+}
 
 /** Opens the app for connected accounts, returning guests, and users with enabled addons. */
 @HiltViewModel
@@ -391,6 +421,9 @@ private fun KeptShell(
                 },
                 onOpenDownloads = {
                     navController.navigate(Screen.Downloads.route)
+                },
+                onOpenDeviceSongs = {
+                    navController.navigate(Screen.DeviceSongs.route)
                 },
                 onOpenPodcasts = {
                     navController.navigate(Screen.Podcasts.route)
@@ -740,6 +773,26 @@ private fun RootNavHost(
         composable(Screen.Downloads.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.settings.DownloadsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+            }
+        }
+
+        composable(Screen.DeviceSongs.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
+                val deviceSongsViewModel: DeviceSongsViewModel = hiltViewModel()
+                val localPlaylist by deviceSongsViewModel.playlist.collectAsStateWithLifecycle()
+                val playlist = localPlaylist
+                if (playlist != null) {
+                    // LocalMusicHub owns the audio-permission banner/flow and
+                    // rescans on grant; auto-scan also runs from the library.
+                    LocalMusicHub(
+                        playlist = playlist,
+                        onBack = { navController.safePopBackStack(backStackEntry) },
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                        androidx.compose.material3.CircularProgressIndicator()
+                    }
+                }
             }
         }
 

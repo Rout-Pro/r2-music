@@ -200,6 +200,7 @@ fun FeedScreen(
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenDownloads: () -> Unit = {},
+    onOpenDeviceSongs: () -> Unit = {},
     onOpenNewReleases: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
     onOpenPodcastShow: (String) -> Unit = {},
@@ -241,6 +242,8 @@ fun FeedScreen(
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
+    val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
+    val deviceSongCount by viewModel.deviceSongCount.collectAsStateWithLifecycle()
     fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
     val allHiddenIds = remember(hiddenSections, ytHidden) {
         hiddenSections + ytHidden.map { "yt:$it" }.toSet()
@@ -309,7 +312,7 @@ fun FeedScreen(
             total > 0 && last >= total - 3
         }
     }
-    LaunchedEffect(shouldLoadMore, allSectionsHidden, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing) {
+    LaunchedEffect(shouldLoadMore, allSectionsHidden, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing, isOnline) {
         val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 28 && state.musicRequestCount < 24
         val wantsNextPage = shouldRequestNextHomePage(
             nearListEnd = shouldLoadMore,
@@ -317,7 +320,7 @@ fun FeedScreen(
             allSectionsHidden = allSectionsHidden,
             isChipActive = state.isChipActive,
         )
-        if (wantsNextPage && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
+        if (isOnline && wantsNextPage && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
             viewModel.loadMoreHomeShelves()
         }
     }
@@ -334,7 +337,9 @@ fun FeedScreen(
             java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d"))
         } catch (_: Exception) { "" }
     }
-    LaunchedEffect(state.error, hasFeedContent) {
+    LaunchedEffect(state.error, hasFeedContent, isOnline) {
+        // Offline home already explains itself; a retry snackbar over it is noise.
+        if (!isOnline) return@LaunchedEffect
         val error = state.error ?: return@LaunchedEffect
         if (hasFeedContent) {
             val result = snackbarHostState.showSnackbar(error, actionLabel = context.getString(R.string.feed_retry), withDismissAction = true)
@@ -425,7 +430,30 @@ fun FeedScreen(
                         },
                     ),
             ) {
-                if (state.isLoading && !state.isChipActive) {
+                if (!isOnline) {
+                // Offline-first: online shelves (and their loading/empty
+                // states) are skipped entirely; cached feed state is left
+                // untouched so it reappears as-is when the network returns.
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .padding(top = listTopInset)
+                        .safeHorizontalContentPadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(
+                            start = 8.dp,
+                            end = 8.dp,
+                            top = 8.dp,
+                            bottom = FloatingNavDefaults.contentBottomPadding(),
+                        ),
+                ) {
+                    OfflineFeedContent(
+                        deviceSongCount = deviceSongCount,
+                        onOpenDeviceSongs = onOpenDeviceSongs,
+                        onOpenDownloads = onOpenDownloads,
+                    )
+                }
+            } else if (state.isLoading && !state.isChipActive) {
                 Box(Modifier.padding(top = listTopInset)) { FeedLoadingSkeleton() }
             } else if (!hasFeedContent) {
                 Box(Modifier.padding(top = listTopInset)) {
@@ -952,6 +980,18 @@ fun FeedScreen(
                                     formattedDate = formattedDate,
                                 )
                             }
+                        }
+
+                        // On-device music is a first-class home entry, not
+                        // buried in Library: same card when online, and the
+                        // whole home when offline (see OfflineFeedContent).
+                        item(key = "device_songs", contentType = "device_songs") {
+                            DeviceSongsCard(
+                                songCount = deviceSongCount,
+                                onClick = onOpenDeviceSongs,
+                                modifier = Modifier.padding(horizontal = 8.dp)
+                                    .padding(bottom = 8.dp),
+                            )
                         }
 
                         if (isInfiniteRadioVisible) {

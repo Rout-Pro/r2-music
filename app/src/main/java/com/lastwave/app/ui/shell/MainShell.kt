@@ -208,11 +208,6 @@ class MainShellViewModel @Inject constructor(
         }
     }
 
-    fun setDismissedJoinSupportPrompt(dismissed: Boolean = true) {
-        viewModelScope.launch {
-            settingsPreferences.setDismissedJoinSupportPrompt(dismissed)
-        }
-    }
 }
 
 internal enum class MainTab(val labelRes: Int) {
@@ -234,6 +229,7 @@ fun MainShell(
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenNewReleases: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
+    onOpenDeviceSongs: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
     onOpenPodcastShow: (String) -> Unit = {},
     onOpenYouTubeLogin: () -> Unit = {},
@@ -270,7 +266,6 @@ fun MainShell(
     val ytConnection by mainShellViewModel.ytConnection.collectAsStateWithLifecycle()
     val settings by mainShellViewModel.settings.collectAsStateWithLifecycle(initialValue = null)
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
-    var joinSupportDismissedThisSession by rememberSaveable { mutableStateOf(false) }
 
     val profileImageViewModel: com.lastwave.app.ui.home.ProfileImageViewModel = hiltViewModel()
     val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
@@ -287,21 +282,7 @@ fun MainShell(
 
     val launching = launchBrandVisible()
     val currentSettings = settings
-    val shouldShowJoinSupport = currentSettings != null &&
-        !currentSettings.hasDismissedJoinSupportPrompt &&
-        !joinSupportDismissedThisSession
-
-    if (shouldShowJoinSupport && !launching) {
-        JoinSupportDialog(
-            onDismiss = {
-                mainShellViewModel.setDismissedJoinSupportPrompt(true)
-                joinSupportDismissedThisSession = true
-            },
-        )
-    }
-
     val shouldShowLoginPrompt = currentSettings != null &&
-        !shouldShowJoinSupport &&
         !ytConnection.isConnected &&
         currentSettings.enabledHttpAddons.isEmpty() &&
         !currentSettings.suppressYouTubeLoginPrompt &&
@@ -452,6 +433,7 @@ fun MainShell(
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                             onOpenNewReleases = onOpenNewReleases,
                             onOpenDownloads = onOpenDownloads,
+                            onOpenDeviceSongs = onOpenDeviceSongs,
                             onOpenPodcasts = onOpenPodcasts,
                             onOpenPodcastShow = onOpenPodcastShow,
                             onOpenYouTubeLogin = onOpenYouTubeLogin,

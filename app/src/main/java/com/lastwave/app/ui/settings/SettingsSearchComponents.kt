@@ -296,7 +296,7 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
             else -> 0
         }
         SettingsTab.DATA_BACKUP -> if (entry.section == "Data Management") 1 else 0
-        SettingsTab.ABOUT -> if (entry.section == "About & Community") 1 else 0
+        SettingsTab.ABOUT -> if (entry.section == "About") 1 else 0
         else -> 0
     }
 }
