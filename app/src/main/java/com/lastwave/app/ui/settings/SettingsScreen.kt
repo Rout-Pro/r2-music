@@ -594,6 +594,7 @@ fun SettingsScreen(
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
+    var showRingtoneCutter by remember { mutableStateOf(false) }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
@@ -1054,7 +1055,7 @@ fun SettingsScreen(
                                 icon = QualityGlyphs.AutoMix,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "AutoMix",
+                                title = "DJ Mode",
                                 subtitle = if (hfSettings.autoMixEnabled) {
                                     if (hfSettings.durationMode == com.lastwave.app.playback.automix.api.TransitionDurationMode.AUTO) {
                                         textContext.getString(R.string.set_automix_auto)
@@ -1062,11 +1063,12 @@ fun SettingsScreen(
                                         textContext.getString(R.string.set_active_custom_dj_blend_value_s, (hfSettings.targetDurationSeconds).toString())
                                     }
                                 } else {
-                                    textContext.getString(R.string.set_automix_sub)
+                                    "AutoMix beat-matched DJ transitions between songs"
                                 },
                                 checked = hfSettings.autoMixEnabled,
                                 onCheckedChange = viewModel::setAutoMixEnabled,
                                 position = position,
+                                isHighlighted = (highlightedSettingId == "audio.automix"),
                             )
                         }
                         if (hfSettings.autoMixEnabled) {
@@ -1152,6 +1154,17 @@ fun SettingsScreen(
                                     isHighlighted = (highlightedSettingId == "audio.crossfade_duration"),
                                 )
                             }
+                        }
+                        add { position ->
+                            SettingsActionCard(
+                                icon = Icons.Rounded.NotificationsActive,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = "Ringtone Cutter",
+                                subtitle = "Trim a local audio file and set it as your ringtone",
+                                onClick = { showRingtoneCutter = true },
+                                position = position,
+                            )
                         }
                         add { position ->
                             SettingsToggleCard(
@@ -3339,6 +3352,9 @@ fun SettingsScreen(
         )
     }
 
+    if (showRingtoneCutter) {
+        com.lastwave.app.ui.ringtone.RingtoneCutterSheet(onDismiss = { showRingtoneCutter = false })
+    }
     if (showJamSheet) {
         LastWaveJamSheet(
             viewModel = jamViewModel,
