@@ -7,6 +7,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
@@ -41,13 +46,18 @@ internal fun MoodsScreen(onBack: () -> Unit, viewModel: MoodsViewModel = hiltVie
                 ExpressiveHeader(modifier = headerModifier, backdrop = headerBackdrop, title = stringResource(R.string.moods_title), onBack = onBack)
             },
         ) { headerInset ->
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(top = headerInset)) {
+            QuickMoodsSection(
+                playingMood = state.playingMood,
+                moodError = state.moodError,
+                onPlayMood = viewModel::playMood,
+            )
             when {
-                state.isLoading -> Box(Modifier.padding(top = headerInset)) { MoodsPageLoading() }
-                state.groups.none { it.tiles.isNotEmpty() } -> Box(Modifier.padding(top = headerInset)) { MoodsLoadMessage(state.failed, viewModel::refresh) }
+                state.isLoading -> Box { MoodsPageLoading() }
+                state.groups.none { it.tiles.isNotEmpty() } -> Box { MoodsLoadMessage(state.failed, viewModel::refresh) }
                 else -> LazyColumn(
                     modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
-                    contentPadding = moodsPagePadding(headerInset),
+                    contentPadding = moodsPagePadding(0.dp),
                     verticalArrangement = Arrangement.spacedBy(CardTokens.sectionGap),
                 ) {
                     itemsIndexed(state.groups, key = { index, group -> "$index:${group.title}" }) { _, group ->
@@ -127,5 +137,46 @@ private fun MoodsPageLoading() {
     val description = stringResource(R.string.moods_loading)
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
         ExpressiveLoadingIndicator(modifier = Modifier.semantics { contentDescription = description })
+    }
+}
+
+/**
+ * The five named moods. Tapping one builds a queue from catalog search
+ * results for that mood and plays it; the catalog tiles below open curated
+ * mood playlists instead.
+ */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun QuickMoodsSection(
+    playingMood: String?,
+    moodError: String?,
+    onPlayMood: (String, String) -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().safeHorizontalContentPadding().padding(top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        ShelfHeaderV2(title = "Mood playlists")
+        Text(
+            "Tap a mood to play a queue of matching songs from the catalog.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        androidx.compose.foundation.layout.Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QUICK_MOODS.forEach { (label, query) ->
+                FilterChip(
+                    selected = playingMood == label,
+                    enabled = playingMood == null,
+                    onClick = { onPlayMood(label, query) },
+                    label = { Text(if (playingMood == label) "Loading…" else label) },
+                )
+            }
+        }
+        if (moodError != null) {
+            Text(moodError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
     }
 }
