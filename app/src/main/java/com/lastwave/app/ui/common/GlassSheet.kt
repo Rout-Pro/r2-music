@@ -43,6 +43,17 @@ import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 /** True while composing inside a glass sheet; inner tiles go translucent. */
 val LocalSheetGlass = staticCompositionLocalOf { false }
 
+/**
+ * True while composing INSIDE the captured backdrop source layer itself
+ * (the shell content box PlayerHost wraps in liquidGlassSource). Drawing
+ * that same backdrop from inside its own capture is self-referential and
+ * crashed the app on launch in v2.2.3 (home mood chips sampled the layer
+ * they were part of). Controls inside the source must use the translucent
+ * fallback; sheets live in a separate dialog window, so GlassSheetContent
+ * resets this to false and sheet glass keeps sampling as before.
+ */
+val LocalInsideBackdropSource = staticCompositionLocalOf { false }
+
 /** The player artwork backdrop, when liquid glass is on and supported. */
 @Composable
 fun sheetGlassBackdrop(): Backdrop? =
@@ -51,6 +62,15 @@ fun sheetGlassBackdrop(): Backdrop? =
     } else {
         null
     }
+
+/**
+ * Backdrop for inline glass controls (tab switches, cards): null inside
+ * the captured source layer, where sampling it would recurse. Callers
+ * already fall back to the translucent tint material on null.
+ */
+@Composable
+fun safeSheetGlassBackdrop(): Backdrop? =
+    if (LocalInsideBackdropSource.current) null else sheetGlassBackdrop()
 
 /** Whether the translucent window-blur path may run on this device. */
 @Composable
@@ -86,7 +106,11 @@ fun GlassSheetContent(
     } else {
         Modifier.fillMaxWidth()
     }
-    CompositionLocalProvider(LocalSheetGlass provides (backdrop != null || windowBlur)) {
+    CompositionLocalProvider(
+        LocalSheetGlass provides (backdrop != null || windowBlur),
+        // A sheet is a separate dialog window, never inside the capture.
+        LocalInsideBackdropSource provides false,
+    ) {
         Column(glassModifier) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 dragHandle()

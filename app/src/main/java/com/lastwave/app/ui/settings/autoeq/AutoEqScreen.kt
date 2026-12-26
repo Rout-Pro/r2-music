@@ -151,6 +151,7 @@ fun AutoEqDialog(
             ) {
                 CompositionLocalProvider(
                     LocalSheetGlass provides (glassBackdrop != null || windowBlur),
+                    com.lastwave.app.ui.common.LocalInsideBackdropSource provides false,
                 ) {
                     AutoEqScreen(
                         onBack = onDismiss,

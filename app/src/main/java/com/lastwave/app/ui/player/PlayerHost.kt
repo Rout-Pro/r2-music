@@ -643,7 +643,14 @@ fun PlayerHost(
                 Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
                     com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { !contentCovered }) {
                         com.lastwave.app.ui.common.BackDispatchGate(suppressed = playerOpen) {
-                            content()
+                            // Content lives inside the miniBackdrop capture:
+                            // inline glass controls must not sample it (v2.2.3
+                            // launch crash). Sheets reset this to false.
+                            CompositionLocalProvider(
+                                com.lastwave.app.ui.common.LocalInsideBackdropSource provides true,
+                            ) {
+                                content()
+                            }
                         }
                     }
                 }

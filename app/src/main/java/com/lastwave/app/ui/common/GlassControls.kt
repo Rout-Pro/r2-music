@@ -113,7 +113,7 @@ fun Modifier.glassCard(
     tint: Color? = null,
     backdropBlur: Boolean = true,
 ): Modifier {
-    val backdrop = if (backdropBlur) sheetGlassBackdrop() else null
+    val backdrop = if (backdropBlur) safeSheetGlassBackdrop() else null
     val capable = isDeviceGlassCapable()
     return when {
         backdrop != null -> this
@@ -153,7 +153,7 @@ fun GlassTabSwitch(
     accent: Color = MaterialTheme.colorScheme.primary,
     onAccent: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    val backdrop = sheetGlassBackdrop()
+    val backdrop = safeSheetGlassBackdrop()
     val capable = isDeviceGlassCapable()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -251,7 +251,9 @@ fun GlassTabSwitch(
                                 .then(if (scrollable) Modifier else Modifier.weight(1f))
                                 .fillMaxHeight()
                                 .onSizeChanged { size ->
-                                    if (tabWidths[index] != size.width) {
+                                    if (index in tabWidths.indices &&
+                                        tabWidths[index] != size.width
+                                    ) {
                                         tabWidths[index] = size.width
                                     }
                                 }
@@ -330,7 +332,7 @@ fun GlassPillRow(
     accent: Color = MaterialTheme.colorScheme.primary,
     onAccent: Color = MaterialTheme.colorScheme.onPrimary,
 ) {
-    val backdrop = sheetGlassBackdrop()
+    val backdrop = safeSheetGlassBackdrop()
     val capable = isDeviceGlassCapable()
     val haptic = LocalHapticFeedback.current
     val trackShape = RoundedCornerShape(50)
