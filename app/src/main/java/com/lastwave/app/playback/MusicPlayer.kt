@@ -523,6 +523,10 @@ class MusicPlayer @Inject constructor(
      */
     internal var endOfTrackSleepPaused = false
     private var sleepTimerStep = 0
+    /** Output gain for the sleep-timer fade-out (1 = untouched). */
+    private var sleepFadeGain = 1f
+    /** Cast receiver volume captured when the fade starts, restored after it. */
+    private var sleepFadeCastBase: Float? = null
     @Volatile
     internal var crossfadeEnabled = false
     internal var logicalShuffleEnabled = false
@@ -2496,6 +2500,9 @@ class MusicPlayer @Inject constructor(
                         if (remaining != null && remaining <= 0) {
                             clearSleepTimerFields()
                             pause()
+                            restoreSleepTimerFade()
+                        } else {
+                            applySleepTimerFade(remaining)
                         }
                         _state.update {
                             it.copy(
@@ -2509,6 +2516,9 @@ class MusicPlayer @Inject constructor(
                         if (remaining != null && remaining <= 0) {
                             clearSleepTimerFields()
                             pause()
+                            restoreSleepTimerFade()
+                        } else {
+                            applySleepTimerFade(remaining)
                         }
                         if (outgoingPlayer != null) {
                             updateCrossfade(player.currentPosition.coerceAtLeast(0L))
@@ -4797,6 +4807,7 @@ class MusicPlayer @Inject constructor(
 
     fun setSleepTimerMinutes(minutes: Int) = onMain {
         if (minutes < 0) return@onMain
+        restoreSleepTimerFade()
         sleepTimerStep = SleepTimer.MINUTES.indexOf(minutes).coerceAtLeast(0)
         sleepTimerEndOfTrack = false
         sleepTimerDeadlineMs = minutes.takeIf { it > 0 }
@@ -4811,6 +4822,7 @@ class MusicPlayer @Inject constructor(
 
     /** Stops playback when the currently playing track finishes. */
     fun setSleepTimerEndOfTrack() = onMain {
+        restoreSleepTimerFade()
         sleepTimerDeadlineMs = null
         sleepTimerEndOfTrack = true
         sleepTimerStep = SleepTimer.MINUTES.lastIndex
@@ -4829,6 +4841,64 @@ class MusicPlayer @Inject constructor(
         sleepTimerDeadlineMs = null
         sleepTimerEndOfTrack = false
         sleepTimerStep = 0
+    }
+
+    /**
+     * Fades output to silence over the sleep timer's last 10 seconds instead
+     * of cutting off mid-note. Driven from the progress ticker; a null or
+     * distant deadline restores full gain. Bit-perfect USB output is left
+     * untouched, matching [setAppVolume].
+     */
+    @MainThread
+    private fun applySleepTimerFade(remainingMs: Long?) {
+        val gain = when {
+            remainingMs == null || remainingMs >= SLEEP_TIMER_FADE_MS -> 1f
+            remainingMs <= 0L -> 0f
+            else -> remainingMs.toFloat() / SLEEP_TIMER_FADE_MS
+        }
+        if (gain == sleepFadeGain) return
+        if (gain == 1f) {
+            // Deadline cleared without going through a setter (e.g. stop):
+            // restore fully so no stale cast base survives into the next fade.
+            restoreSleepTimerFade()
+            return
+        }
+        sleepFadeGain = gain
+        if (isCasting) {
+            // The receiver echoes our faded level back as its volume, so the
+            // base must be captured once or each tick would fade the fade.
+            val base = sleepFadeCastBase ?: castVolume.also { sleepFadeCastBase = it }
+            castPlayback?.setVolume(base * gain)
+            return
+        }
+        if (playerDelegate.isInitialized()) {
+            runCatching { player.volume = appVolume * gain }
+        }
+        runCatching {
+            nativeAudioEngine.get().setOutputVolume(if (bitPerfectEnabled) 1f else appVolume * gain)
+        }
+        runCatching { autoMixCoordinator.get().setBaseVolume(appVolume * gain) }
+    }
+
+    /** Returns output to the user's volume after a fade (expiry or cancel). */
+    @MainThread
+    private fun restoreSleepTimerFade() {
+        if (sleepFadeGain == 1f && sleepFadeCastBase == null) return
+        sleepFadeGain = 1f
+        val castBase = sleepFadeCastBase
+        sleepFadeCastBase = null
+        // Restore both outputs: the user may have switched cast/local mid-fade.
+        if (castBase != null) {
+            castVolume = castBase
+            castPlayback?.setVolume(castBase)
+        }
+        if (playerDelegate.isInitialized()) {
+            runCatching { player.volume = appVolume }
+        }
+        runCatching {
+            nativeAudioEngine.get().setOutputVolume(if (bitPerfectEnabled) 1f else appVolume)
+        }
+        runCatching { autoMixCoordinator.get().setBaseVolume(appVolume) }
     }
 
     /**
@@ -10297,6 +10367,7 @@ class MusicPlayer @Inject constructor(
         const val TRANSITION_TICK_LEAD_MS = 3_000L
         /** In-app volume is saved this long after the slider stops moving. */
         const val APP_VOLUME_PERSIST_DEBOUNCE_MS = 400L
+        const val SLEEP_TIMER_FADE_MS = 10_000L
         /** Podcast resume-position checkpoint cadence. */
         const val PODCAST_PROGRESS_INTERVAL_MS = 10_000L
         /** Played ratio at (or past) which an episode counts as finished. */
