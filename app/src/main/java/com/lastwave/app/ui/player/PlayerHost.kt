@@ -884,6 +884,29 @@ fun PlayerHost(
                     .align(Alignment.BottomCenter)
                     .zIndex(100f),
             )
+
+            // Floating Origin Island: highest z-order overlay on every
+            // screen, shown only while a track is loaded. It is a plain
+            // Canvas/gradient surface (no backdrop capture), so it never
+            // samples its own layer. Hidden over the full player and on
+            // WebView sign-in screens, where the mini player also hides.
+            val islandTrack = state.current
+            if (islandTrack != null && settings.floatingIslandEnabled && !expanded && !webContentScreen) {
+                val islandLikedKeys by viewModel.likedTrackKeys.collectAsStateWithLifecycle()
+                FloatingIsland(
+                    track = islandTrack,
+                    isPlaying = state.isPlaying,
+                    repeatMode = playbackState.repeatMode,
+                    isLiked = viewModel.isLiked(islandTrack, islandLikedKeys),
+                    progressState = viewModel.progressState,
+                    onTogglePlayPause = viewModel.player::togglePlayPause,
+                    onPrevious = viewModel.player::previous,
+                    onNext = viewModel.player::next,
+                    onSeek = viewModel.player::seekTo,
+                    onToggleLike = { viewModel.toggleLiked(islandTrack) },
+                    onCycleRepeat = viewModel.player::cycleRepeatMode,
+                )
+            }
         }
     }
     }
