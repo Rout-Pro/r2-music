@@ -732,6 +732,84 @@ fun JamScreen(
                                     isAdmin = uiState.isMainHost,
                                     accent = jamAccent,
                                 )
+
+                                Spacer(modifier = Modifier.height(16.dp))
+
+                                // Anyone in the room can request a song; the
+                                // host's player adds it to the real queue.
+                                var queueQuery by remember { mutableStateOf("") }
+                                val queueResults by viewModel.queueSearchResults
+                                    .collectAsStateWithLifecycle()
+                                val queueSearching by viewModel.queueSearching
+                                    .collectAsStateWithLifecycle()
+                                Text(
+                                    text = "Add a song to the queue",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    OutlinedTextField(
+                                        value = queueQuery,
+                                        onValueChange = { queueQuery = it },
+                                        placeholder = { Text("Search a song") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(14.dp),
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Button(
+                                        onClick = { viewModel.searchForQueue(queueQuery) },
+                                        enabled = queueQuery.isNotBlank() && !queueSearching,
+                                        shape = RoundedCornerShape(14.dp),
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = jamAccent,
+                                            contentColor = onJamAccent,
+                                        ),
+                                    ) {
+                                        Text(if (queueSearching) "Searching" else "Search")
+                                    }
+                                }
+                                queueResults.forEach { result ->
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = result.title,
+                                                fontSize = 14.sp,
+                                                fontWeight = FontWeight.Medium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                            )
+                                            Text(
+                                                text = result.artist,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                        TextButton(
+                                            onClick = {
+                                                viewModel.requestQueueAdd(result)
+                                                queueQuery = ""
+                                                Toast.makeText(
+                                                    context,
+                                                    "Sent to the room queue",
+                                                    Toast.LENGTH_SHORT,
+                                                ).show()
+                                            },
+                                        ) {
+                                            Text("Add", color = jamAccent, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
                             }
                         }
 
