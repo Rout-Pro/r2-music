@@ -207,6 +207,7 @@ import androidx.compose.material.icons.rounded.Subtitles
 import androidx.compose.material.icons.rounded.RotateRight
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.VideoLibrary
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Visibility
@@ -493,6 +494,7 @@ fun SettingsScreen(
     onOpenSpotifyTokenImport: () -> Unit = {},
     onOpenJam: () -> Unit = {},
     onOpenCompanion: () -> Unit = {},
+    onOpenR2Extras: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: LastWaveJamViewModel = hiltViewModel(),
 ) {
@@ -2901,7 +2903,13 @@ fun SettingsScreen(
 
                     Spacer(Modifier.height(10.dp))
 
-                    SettingsGroup(rowCount = 3) { index, position ->
+                    var showShareR2Music by remember { mutableStateOf(false) }
+                    if (showShareR2Music) {
+                        com.lastwave.app.ui.r2extra.ShareR2MusicDialog(
+                            onDismiss = { showShareR2Music = false },
+                        )
+                    }
+                    SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.CloudDownload,
@@ -2941,6 +2949,26 @@ fun SettingsScreen(
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.source_code"),
+                            )
+                            2 -> SettingsActionCard(
+                                icon = Icons.Rounded.Share,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = "Share R2 Music",
+                                subtitle = "Send the APK file or the download link to a friend",
+                                onClick = { showShareR2Music = true },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "about.share_r2_music"),
+                            )
+                            3 -> SettingsActionCard(
+                                icon = Icons.Rounded.Star,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = "R2 Extras",
+                                subtitle = "Concert mode, smart alarm, playlist lock and more",
+                                onClick = onOpenR2Extras,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "about.r2_extras"),
                             )
                             else -> SettingsActionCard(
                                 icon = Icons.Rounded.Download,
