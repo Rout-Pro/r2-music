@@ -238,7 +238,8 @@ private fun SongWallpaperCard() {
         Text(
             "While a song plays, its cover (blurred and slightly darkened) " +
                 "becomes the home wallpaper and changes with each track. " +
-                "Turning this off, or stopping playback, restores your previous " +
+                "Pausing or stopping the music (or turning this off) restores " +
+                "your previous " +
                 "wallpaper when Android allows reading it; otherwise it returns " +
                 "to the system default wallpaper.",
             style = MaterialTheme.typography.bodySmall,
