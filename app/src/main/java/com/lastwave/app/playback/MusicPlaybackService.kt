@@ -107,6 +107,7 @@ internal const val ACTION_SHUFFLE = "com.lastwave.app.playback.SHUFFLE"
 internal const val ACTION_REPEAT = "com.lastwave.app.playback.REPEAT"
 internal const val ACTION_TOGGLE_REPEAT = "com.lastwave.app.playback.TOGGLE_REPEAT"
 internal const val ACTION_STOP = "com.lastwave.app.playback.STOP"
+internal const val ACTION_ISLAND_REPOST = "com.lastwave.app.playback.ISLAND_REPOST"
 internal const val ACTION_LYRICS = "com.lastwave.app.playback.LYRICS"
 internal const val KEY_CAR_LYRICS = "car_lyrics"
 internal const val CAR_TICK_MS = 500L
@@ -928,6 +929,12 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             ACTION_STOP -> {
                 musicPlayer.stopAndClear()
                 demoteIfIdle()
+            }
+            ACTION_ISLAND_REPOST -> {
+                // Companion card swiped away in the shade: the island pill
+                // must survive while music plays, so repost it at once.
+                islandSignature = ""
+                publishIslandNotification(musicPlayer.state.value)
             }
         }
         return START_NOT_STICKY
