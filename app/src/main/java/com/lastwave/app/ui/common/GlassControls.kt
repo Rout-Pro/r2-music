@@ -315,3 +315,97 @@ fun GlassTabSwitch(
         }
     }
 }
+
+/**
+ * Multi-highlight variant of [GlassTabSwitch] for rows where several pills
+ * can be lit at once (e.g. Equalizer + Auto EQ both enabled in Audio
+ * Controls): same glass track, each lit pill is its own glass capsule.
+ */
+@Composable
+fun GlassPillRow(
+    items: List<GlassTabItem>,
+    selectedIndices: Set<Int>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary,
+    onAccent: Color = MaterialTheme.colorScheme.onPrimary,
+) {
+    val backdrop = sheetGlassBackdrop()
+    val capable = isDeviceGlassCapable()
+    val haptic = LocalHapticFeedback.current
+    val trackShape = RoundedCornerShape(50)
+    val pillShape = RoundedCornerShape(50)
+    val trackModifier = when {
+        backdrop != null -> Modifier.liquidGlass(backdrop, trackShape, interactive = false)
+        capable -> Modifier
+            .clip(trackShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f))
+            .background(sheenBrush())
+            .border(1.dp, specularRimBrush(), trackShape)
+        else -> Modifier.clip(trackShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    }
+    Box(modifier.fillMaxWidth().then(trackModifier)) {
+        Row(Modifier.padding(4.dp).height(40.dp)) {
+            items.forEachIndexed { index, item ->
+                val selected = index in selectedIndices
+                val pillModifier = when {
+                    !selected -> Modifier
+                    backdrop != null -> Modifier
+                        .liquidGlass(backdrop, pillShape, interactive = false)
+                        .clip(pillShape)
+                        .background(accent.copy(alpha = 0.55f))
+                        .background(sheenBrush())
+                        .border(1.dp, specularRimBrush(), pillShape)
+                    capable -> Modifier
+                        .clip(pillShape)
+                        .background(accent.copy(alpha = 0.72f))
+                        .background(sheenBrush())
+                        .border(1.dp, specularRimBrush(), pillShape)
+                    else -> Modifier.clip(pillShape).background(accent)
+                }
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .then(pillModifier)
+                        .clip(pillShape)
+                        .semantics {
+                            role = Role.Tab
+                            this.selected = selected
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelect(index)
+                        }
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (item.icon != null) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = if (selected) onAccent
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                            color = if (selected) onAccent
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

@@ -475,99 +475,26 @@ internal fun PinnedChipsBar(
     modifier: Modifier = Modifier,
 ) {
     if (chips.isEmpty()) return
-    val haptics = LocalHapticFeedback.current
-
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 6.dp),
-    ) {
-        LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // 1. (All) button chip at index 0
-            item(key = "chip_all") {
-                val isAllSelected = selectedChip == null
-                val bgColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isAllSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "allTabBg",
-                )
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isAllSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "allTabText",
-                )
-
-                Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onChipClick(null)
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier.height(38.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        Text(
-                            text = "All",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // 2. The mood / activity chips
-            items(chips, key = { it.title }, contentType = { "filter_chip" }) { chip ->
-                val isSelected = selectedChip == chip || selectedChip?.title.equals(chip.title, ignoreCase = true)
-                val bgColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "tabBg",
-                )
-                val textColor by androidx.compose.animation.animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "tabText",
-                )
-
-                Surface(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onChipClick(chip)
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier.height(38.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .padding(horizontal = 14.dp),
-                    ) {
-                        Text(
-                            text = chip.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
+    // Home mood chips as a liquid-glass tab switch: sliding glass pill,
+    // horizontally scrollable, same selection behaviour as before.
+    val selectedIndex = if (selectedChip == null) {
+        0
+    } else {
+        val index = chips.indexOfFirst {
+            it == selectedChip || it.title.equals(selectedChip.title, ignoreCase = true)
         }
+        if (index >= 0) index + 1 else 0
     }
+    com.lastwave.app.ui.common.GlassTabSwitch(
+        items = listOf(com.lastwave.app.ui.common.GlassTabItem("All")) +
+            chips.map { com.lastwave.app.ui.common.GlassTabItem(it.title) },
+        selectedIndex = selectedIndex,
+        onSelect = { index -> onChipClick(if (index == 0) null else chips[index - 1]) },
+        scrollable = true,
+        accent = MaterialTheme.colorScheme.primaryContainer,
+        onAccent = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+    )
 }
 
 @Composable

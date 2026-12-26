@@ -48,6 +48,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import com.lastwave.app.ui.common.HeaderActionIcon
+import com.lastwave.app.ui.common.glassCard
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -428,7 +429,7 @@ internal fun SettingsToggleCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -440,6 +441,7 @@ internal fun SettingsToggleCard(
                 scaleY = s
             }
             .settingHighlightGlow(isHighlighted = isHighlighted, shape = shape)
+            .glassCard(shape, MaterialTheme.colorScheme.surfaceContainer, backdropBlur = false)
             .clip(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -524,7 +526,7 @@ internal fun SettingsToggleCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer,
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent,
             disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -536,6 +538,7 @@ internal fun SettingsToggleCard(
                 scaleY = s
             }
             .settingHighlightGlow(isHighlighted = isHighlighted, shape = shape)
+            .glassCard(shape, MaterialTheme.colorScheme.surfaceContainer, backdropBlur = false)
             .clip(shape)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -624,7 +627,7 @@ internal fun SettingsActionCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else Color.Transparent
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -634,6 +637,7 @@ internal fun SettingsActionCard(
                 scaleY = scale
             }
             .settingHighlightGlow(isHighlighted = isHighlighted, shape = shape)
+            .glassCard(shape, MaterialTheme.colorScheme.surfaceContainer, backdropBlur = false)
             .clip(shape)
             .combinedClickable(
                 interactionSource = interactionSource,

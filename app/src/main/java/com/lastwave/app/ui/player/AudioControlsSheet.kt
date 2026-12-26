@@ -457,7 +457,11 @@ internal fun AudioControlsSheet(
             // 2. In-App Volume Card: Independent playback volume
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -513,7 +517,11 @@ internal fun AudioControlsSheet(
             // 3. Slowed & Pitch Section Card
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -699,10 +707,10 @@ internal fun AudioControlsSheet(
                 }
             }
 
-            com.lastwave.app.ui.common.ConnectedButtonGroup(
+            com.lastwave.app.ui.common.GlassPillRow(
                 items = listOf(
-                    com.lastwave.app.ui.common.ConnectedButtonItem(textContext.getString(R.string.settings_equalizer), Icons.Rounded.GraphicEq),
-                    com.lastwave.app.ui.common.ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
+                    com.lastwave.app.ui.common.GlassTabItem(textContext.getString(R.string.settings_equalizer), Icons.Rounded.GraphicEq),
+                    com.lastwave.app.ui.common.GlassTabItem("Auto EQ", Icons.Rounded.Headphones),
                 ),
                 selectedIndices = buildSet {
                     if (equalizerEnabled) add(0)
@@ -718,7 +726,11 @@ internal fun AudioControlsSheet(
             // Mixer + Spatial (3D/8D/16D) entry
             Surface(
                 shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
@@ -774,7 +786,11 @@ internal fun AudioControlsSheet(
             if (hapticsConfig.enabled) {
                 Surface(
                     shape = MaterialTheme.shapes.extraLarge,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                 Column(

@@ -47,10 +47,11 @@ fun LiquidGlassCard(
     } else Modifier
 
     Card(
-        modifier = modifier.then(clickModifier),
+        modifier = modifier.glassCard(shape, baseColor, backdropBlur = false)
+            .then(clickModifier),
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = baseColor,
+            containerColor = Color.Transparent,
             contentColor = resolvedContentColor,
         ),
     ) {

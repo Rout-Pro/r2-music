@@ -43,9 +43,12 @@ fun ConnectedButtonGroup(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    ConnectedButtonGroup(
-        items = items,
-        selectedIndices = if (selectedIndex >= 0) setOf(selectedIndex) else emptySet(),
+    // Single-select segmented controls are liquid-glass tab switches now
+    // (sliding glass pill); the multi-select variant below keeps the
+    // connected Material look for toggle groups.
+    GlassTabSwitch(
+        items = items.map { GlassTabItem(it.label, it.icon) },
+        selectedIndex = selectedIndex,
         onSelect = onSelect,
         modifier = modifier,
     )

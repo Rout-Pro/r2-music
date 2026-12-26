@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.search
 
 import com.lastwave.app.ui.common.ExplicitTitle
+import com.lastwave.app.ui.common.glassCard
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -223,9 +224,13 @@ fun SearchScreen(
         ) {
         Surface(
             shape = SearchHeaderShape,
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            tonalElevation = 2.dp,
-            modifier = Modifier.fillMaxWidth(),
+            color = androidx.compose.ui.graphics.Color.Transparent,
+            tonalElevation = 0.dp,
+            modifier = Modifier.fillMaxWidth().glassCard(
+                SearchHeaderShape,
+                MaterialTheme.colorScheme.surfaceContainer,
+                backdropBlur = false,
+            ),
         ) {
             Column(
                 modifier = Modifier
@@ -244,7 +249,7 @@ fun SearchScreen(
                     HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, textContext.getString(R.string.storage_back), onBack)
                     Spacer(Modifier.width(10.dp))
 
-                    val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest
+                    val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
 
 
                     BasicTextField(

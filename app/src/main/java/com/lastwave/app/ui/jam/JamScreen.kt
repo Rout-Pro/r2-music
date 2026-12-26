@@ -186,7 +186,7 @@ fun JamScreen(
                 ExpressiveHeader(
                     modifier = headerModifier,
                     backdrop = headerBackdrop,
-                    title = "Jam",
+                    title = "Room",
                     subtitle = if (uiState.isConnected) (uiState.roomName.ifEmpty { "Room ${uiState.roomCode}" }) else "Listen together in real time",
                     onBack = onBack,
                     actions = {
@@ -249,50 +249,17 @@ fun JamScreen(
                             .padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        // Segmented Action Bar: Join Room vs Create Room
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(CircleShape)
-                                .background(
-                                    if (isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
-                                    else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
-                                )
-                                .padding(4.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(CircleShape)
-                                    .background(if (setupModeIndex == 0) jamAccent else Color.Transparent)
-                                    .clickable { setupModeIndex = 0 }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "Join Room",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = if (setupModeIndex == 0) onJamAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(CircleShape)
-                                    .background(if (setupModeIndex == 1) jamAccent else Color.Transparent)
-                                    .clickable { setupModeIndex = 1 }
-                                    .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    text = "Create Room",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = if (setupModeIndex == 1) onJamAccent else MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                        // Join Room vs Create Room: liquid-glass tab switch
+                        com.lastwave.app.ui.common.GlassTabSwitch(
+                            items = listOf(
+                                com.lastwave.app.ui.common.GlassTabItem("Join Room"),
+                                com.lastwave.app.ui.common.GlassTabItem("Create Room"),
+                            ),
+                            selectedIndex = setupModeIndex,
+                            onSelect = { setupModeIndex = it },
+                            accent = jamAccent,
+                            onAccent = onJamAccent,
+                        )
 
                         // Display Name Input
                         OutlinedTextField(
@@ -382,52 +349,31 @@ fun JamScreen(
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text("Connecting...", fontWeight = FontWeight.Bold)
                                 } else {
-                                    Text("Join Jam Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text("Join Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
                             }
                         } else {
                             // CREATE ROOM FORM
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f))
-                                    .padding(4.dp),
-                            ) {
-                                val isCollab = uiState.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (isCollab) jamAccent else Color.Transparent)
-                                        .clickable { viewModel.setPendingRoomMode(JamProtocolConstants.MODE_COLLABORATIVE) }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "Collaborative",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = if (isCollab) onJamAccent else MaterialTheme.colorScheme.onSurface,
+                            com.lastwave.app.ui.common.GlassTabSwitch(
+                                items = listOf(
+                                    com.lastwave.app.ui.common.GlassTabItem("Collaborative"),
+                                    com.lastwave.app.ui.common.GlassTabItem("Host Only"),
+                                ),
+                                selectedIndex = if (
+                                    uiState.roomMode == JamProtocolConstants.MODE_COLLABORATIVE
+                                ) 0 else 1,
+                                onSelect = { index ->
+                                    viewModel.setPendingRoomMode(
+                                        if (index == 0) {
+                                            JamProtocolConstants.MODE_COLLABORATIVE
+                                        } else {
+                                            JamProtocolConstants.MODE_HOST_ONLY
+                                        },
                                     )
-                                }
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(if (!isCollab) jamAccent else Color.Transparent)
-                                        .clickable { viewModel.setPendingRoomMode(JamProtocolConstants.MODE_HOST_ONLY) }
-                                        .padding(vertical = 10.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Text(
-                                        text = "Host Only",
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 13.sp,
-                                        color = if (!isCollab) onJamAccent else MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                            }
+                                },
+                                accent = jamAccent,
+                                onAccent = onJamAccent,
+                            )
 
                             Button(
                                 onClick = { viewModel.startJamSession() },
@@ -448,7 +394,7 @@ fun JamScreen(
                                 } else {
                                     Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Create Jam Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                    Text("Create Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
                             }
                         }
