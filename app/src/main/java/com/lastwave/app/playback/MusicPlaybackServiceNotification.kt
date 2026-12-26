@@ -103,6 +103,7 @@ internal fun markNotificationOwnerActive(ownerId: Long) {
 }
 
 internal fun MusicPlaybackService.cancelNotificationOrdered() {
+    cancelIslandNotification()
     notificationSignature = ""
     val ownerId = notificationOwnerId
     val cur = pendingNotification.get()
@@ -173,6 +174,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         if (!isPlaybackForeground) {
             if (!promoteForPlayback()) return
         }
+        publishIslandNotification(state)
         val signature = "${track.title}|${track.artist}|${track.album}|${state.isPlaying}|${state.isBuffering}|${state.shuffleEnabled}|${state.repeatMode}|${trackLikeController.isLiked(track)}|$artworkUrl|${artworkBitmap != null}"
         if (!force && signature == notificationSignature) return
         val notification = runCatching {
@@ -810,4 +812,140 @@ internal fun artworkAccentColor(art: Bitmap?): Int? {
             )
         }
     }.getOrNull()
+}
+
+
+// ---------------------------------------------------------------------------
+// Origin Island live progress (vivo / iQOO)
+//
+// vivo's Origin Island music card only follows apps whose package name is on
+// vivo's own allowlist (Origin Player sources: vivo Music, Spotify, ...). No
+// MediaSession metadata can add an app to that list, and this app does not
+// impersonate an allowlisted package.
+//
+// What the island DOES pick up for any app is a promoted ongoing progress
+// notification - the Android 16 Live Updates mechanism. That is how the
+// R2 Store download (ProgressStyle + setRequestPromotedOngoing +
+// setShortCriticalText, CATEGORY_PROGRESS, ongoing) appears in the island.
+// MediaStyle notifications are explicitly NOT promotable, so the media
+// notification above can never become the island pill by itself.
+//
+// This companion notification therefore mirrors playback progress in the
+// exact shape R2 Store proved on the same phone: ongoing, progress style,
+// short critical text, not colorized, no custom views, channel above
+// IMPORTANCE_MIN, POST_PROMOTED_NOTIFICATIONS declared. It only posts on
+// vivo/iQOO while a song is playing, and its channel can be turned off in
+// system settings without touching the media notification.
+
+internal const val ISLAND_NOTIFICATION_ID = 4103
+private const val ISLAND_CHANNEL_ID = "r2_island_live"
+
+@Volatile private var islandSignature = ""
+@Volatile private var islandChannelEnsured = false
+
+internal fun MusicPlaybackService.publishIslandNotification(state: MusicPlayerState) {
+    val track = state.current
+    if (track == null || !state.isPlaying || !OriginOsMusicCard.isSupportedDevice()) {
+        cancelIslandNotification()
+        return
+    }
+    val duration = state.durationMs
+    val pct = if (duration > 0) {
+        ((state.positionMs.coerceIn(0L, duration) * 100L) / duration).toInt().coerceIn(0, 100)
+    } else {
+        0
+    }
+    // State emits several times a second; only repost when the pill would change.
+    val signature = "${track.title}|${track.artist}|$pct|${artworkBitmap != null}"
+    if (signature == islandSignature) return
+    islandSignature = signature
+    runCatching {
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !islandChannelEnsured) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    ISLAND_CHANNEL_ID,
+                    "Origin Island live progress",
+                    NotificationManager.IMPORTANCE_LOW,
+                ).apply {
+                    description = "Song progress pill for Origin Island / Live Updates"
+                    setShowBadge(false)
+                    setSound(null, null)
+                    enableVibration(false)
+                    lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+                },
+            )
+            islandChannelEnsured = true
+        }
+        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Notification.Builder(this, ISLAND_CHANNEL_ID)
+        } else {
+            @Suppress("DEPRECATION") Notification.Builder(this)
+        }
+        builder
+            .setSmallIcon(R.drawable.ic_launcher_logo)
+            .setContentTitle(track.title)
+            .setContentText(track.artist)
+            .setSubText("R2 Music")
+            .setContentIntent(openAppPendingIntent())
+            .setOnlyAlertOnce(true)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setCategory(Notification.CATEGORY_PROGRESS)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setColor(artworkAccentColor(artworkBitmap) ?: notificationPalette.primary)
+            .setProgress(100, pct, duration <= 0)
+            .addAction(
+                Notification.Action.Builder(
+                    R.drawable.ic_widget_pause, "Pause", serviceAction(ACTION_TOGGLE, 21),
+                ).build(),
+            )
+            .addAction(
+                Notification.Action.Builder(
+                    R.drawable.ic_widget_skip_next, "Next", serviceAction(ACTION_NEXT, 22),
+                ).build(),
+            )
+        scaledBitmap(artworkBitmap, 256)?.let { builder.setLargeIcon(it) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
+        }
+        if (Build.VERSION.SDK_INT >= 36) {
+            // Android 16 Live Updates. setRequestPromotedOngoing arrived in
+            // 16 QPR1 (36.1); on 16.0 the extra carries the same request.
+            runCatching { builder.setShortCriticalText("$pct%") }
+            runCatching {
+                val style = Notification.ProgressStyle()
+                    .setProgressSegments(
+                        listOf(
+                            Notification.ProgressStyle.Segment(100)
+                                .setColor(artworkAccentColor(artworkBitmap) ?: notificationPalette.primary),
+                        ),
+                    )
+                    .setProgress(pct)
+                runCatching {
+                    style.setProgressTrackerIcon(
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_launcher_logo),
+                    )
+                }
+                builder.setStyle(style)
+            }
+            val promoted = runCatching { builder.setRequestPromotedOngoing(true); true }
+                .getOrDefault(false)
+            if (!promoted) {
+                builder.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+            }
+        }
+        nm.notify(ISLAND_NOTIFICATION_ID, builder.build())
+    }.onFailure { error ->
+        islandSignature = ""
+        android.util.Log.w("MusicPlaybackService", "Island notification failed", error)
+    }
+}
+
+internal fun MusicPlaybackService.cancelIslandNotification() {
+    if (islandSignature.isEmpty()) return
+    islandSignature = ""
+    runCatching {
+        getSystemService(NotificationManager::class.java)?.cancel(ISLAND_NOTIFICATION_ID)
+    }
 }
