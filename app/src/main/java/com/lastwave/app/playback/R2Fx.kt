@@ -15,6 +15,7 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.math.tanh
+import kotlin.math.log10
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -38,6 +39,13 @@ enum class R2MotionEffect(val label: String) {
     UNDERWATER("Underwater"),
 }
 
+/** Reverb Studio room character (v2.6.3): decay/damping/wet recipe per type. */
+enum class R2ReverbType(val label: String) {
+    ROOM("Room"),
+    HALL("Hall"),
+    PLATE("Plate"),
+}
+
 /**
  * R2 Music mixer + spatial settings. Ranges: [vocals]/[width]/[speed]/[intensity]/
  * [spatialReverb] 0..1 with 0.5 neutral for vocals and width, [bass]/[treble] -1..1,
@@ -56,6 +64,33 @@ data class R2FxState(
     val intensity: Float = 0.7f,
     val spatialReverb: Float = 0.3f,
     val preset: String = "Flat",
+    // ---- Pro Studio (v2.6.3) ----
+    /** Parametric EQ Pro: 5 peaking bands, per-band gain dB + frequency Hz, shared Q. */
+    val peqEnabled: Boolean = false,
+    val peqGainsDb: List<Float> = List(PEQ_BANDS) { 0f },
+    val peqFreqsHz: List<Float> = PEQ_DEFAULT_FREQS,
+    val peqQ: Float = 1f,
+    /** Compressor + limiter. */
+    val compEnabled: Boolean = false,
+    val compThresholdDb: Float = -18f,
+    val compRatio: Float = 3f,
+    val compMakeupDb: Float = 0f,
+    val limiterEnabled: Boolean = false,
+    val limiterCeilingDb: Float = -1f,
+    /** Stereo imager balance (-1 left .. 1 right) + bass management. */
+    val balance: Float = 0f,
+    val monoBass: Float = 0f,
+    val bassCrossoverHz: Float = 120f,
+    val subsonicEnabled: Boolean = false,
+    val subsonicHz: Float = 30f,
+    /** Reverb Studio. */
+    val reverbType: R2ReverbType = R2ReverbType.HALL,
+    val reverbSize: Float = 0.5f,
+    val reverbDamping: Float = 0.5f,
+    val reverbPredelayMs: Float = 20f,
+    /** Vocal Remover Pro: bass below this stays centred/protected. Approximate
+     *  phase-cancellation, not AI source separation (labelled as such in UI). */
+    val vocalProtectHz: Float = 120f,
 ) {
     /** True when anything is audibly non-neutral; the DSP stage bypasses otherwise. */
     val isActive: Boolean
@@ -65,12 +100,21 @@ data class R2FxState(
             abs(treble) > EPSILON ||
             reverb > EPSILON ||
             echo > EPSILON ||
-            abs(width - 0.5f) > EPSILON
+            abs(width - 0.5f) > EPSILON ||
+            (peqEnabled && peqGainsDb.any { abs(it) > 0.05f }) ||
+            compEnabled ||
+            limiterEnabled ||
+            abs(balance) > EPSILON ||
+            monoBass > EPSILON ||
+            subsonicEnabled
 
     private companion object {
         const val EPSILON = 0.001f
     }
 }
+
+const val PEQ_BANDS = 5
+val PEQ_DEFAULT_FREQS: List<Float> = listOf(60f, 250f, 1000f, 4000f, 12000f)
 
 /**
  * Single source of truth for [R2FxState]: the UI writes through [update]/[applyPreset],
@@ -90,6 +134,22 @@ object R2FxSettings {
      */
     @Volatile var headTrackingEnabled: Boolean = false
     @Volatile var headPan: Float = 0f
+
+    /**
+     * Loudness meter (v2.6.3): the stage publishes peak/RMS/gain-reduction
+     * only while [meterRequested] is true (Mixer sheet open), so metering
+     * costs nothing during normal playback. Values are dBFS, floored -60.
+     * Approximate peak/RMS metering, not a certified LUFS measurement.
+     */
+    @Volatile var meterRequested: Boolean = false
+    @Volatile var meterPeakDb: Float = -60f
+    @Volatile var meterRmsDb: Float = -60f
+    @Volatile var meterGainReductionDb: Float = 0f
+    @Volatile var meterUpdatedMs: Long = 0L
+
+    /** Preset Studio user presets: name -> shareable code. */
+    private val _userPresets = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+    val userPresets: StateFlow<List<Pair<String, String>>> = _userPresets
 
     private val lock = Any()
     private var prefs: SharedPreferences? = null
@@ -113,6 +173,7 @@ object R2FxSettings {
                 } else {
                     _state.value = load(loaded)
                 }
+                _userPresets.value = decodeUserPresets(loaded.getString(KEY_USER_PRESETS, null))
             }
         }
     }
@@ -158,6 +219,16 @@ object R2FxSettings {
             else -> return
         }
         update {
+            if (name == "Flat") {
+                // Flat is the full reset: pro studio returns to neutral too.
+                return@update it.copy(
+                    vocals = 0.5f, bass = 0f, treble = 0f, reverb = 0f, echo = 0f,
+                    width = 0.5f, preset = "Flat",
+                    peqEnabled = false, peqGainsDb = List(PEQ_BANDS) { 0f },
+                    compEnabled = false, limiterEnabled = false,
+                    balance = 0f, monoBass = 0f, subsonicEnabled = false,
+                )
+            }
             it.copy(
                 vocals = preset.vocals,
                 bass = preset.bass,
@@ -169,6 +240,112 @@ object R2FxSettings {
             )
         }
     }
+
+    // ---- Preset Studio (v2.6.3): save / share / import whole-mixer presets ----
+
+    /** Compact shareable code for the current state (paste/share as text). */
+    fun exportCode(state: R2FxState = _state.value): String {
+        val st = sanitize(state)
+        fun f(v: Float) = String.format(java.util.Locale.US, "%.3f", v)
+        return listOf(
+            "R2MIX1",
+            "voc=${f(st.vocals)}", "bass=${f(st.bass)}", "treb=${f(st.treble)}",
+            "rev=${f(st.reverb)}", "echo=${f(st.echo)}", "wid=${f(st.width)}",
+            "sp=${st.spatialMode.name}", "mot=${st.motionEffect.name}",
+            "spd=${f(st.speed)}", "int=${f(st.intensity)}", "srev=${f(st.spatialReverb)}",
+            "peq=${if (st.peqEnabled) 1 else 0}",
+            "pg=" + st.peqGainsDb.joinToString(",") { f(it) },
+            "pf=" + st.peqFreqsHz.joinToString(",") { f(it) },
+            "pq=${f(st.peqQ)}",
+            "comp=${if (st.compEnabled) 1 else 0}", "thr=${f(st.compThresholdDb)}",
+            "rat=${f(st.compRatio)}", "mk=${f(st.compMakeupDb)}",
+            "lim=${if (st.limiterEnabled) 1 else 0}", "ceil=${f(st.limiterCeilingDb)}",
+            "bal=${f(st.balance)}", "mb=${f(st.monoBass)}", "xo=${f(st.bassCrossoverHz)}",
+            "sub=${if (st.subsonicEnabled) 1 else 0}", "subhz=${f(st.subsonicHz)}",
+            "rtype=${st.reverbType.name}", "rsize=${f(st.reverbSize)}",
+            "rdamp=${f(st.reverbDamping)}", "rpre=${f(st.reverbPredelayMs)}",
+            "vprot=${f(st.vocalProtectHz)}",
+        ).joinToString(";")
+    }
+
+    /** Applies a code from [exportCode]. False (nothing changed) if invalid. */
+    fun importCode(code: String, presetName: String = "Custom"): Boolean {
+        val parts = code.trim().split(";")
+        if (parts.firstOrNull() != "R2MIX1") return false
+        val map = parts.drop(1).mapNotNull {
+            val i = it.indexOf('=')
+            if (i <= 0) null else it.substring(0, i) to it.substring(i + 1)
+        }.toMap()
+        fun f(key: String, default: Float): Float =
+            map[key]?.toFloatOrNull()?.takeIf { it.isFinite() } ?: default
+        fun list(key: String, default: List<Float>): List<Float> {
+            val raw = map[key]?.split(",")?.mapNotNull { it.toFloatOrNull() }
+            return if (raw != null && raw.size == PEQ_BANDS) raw else default
+        }
+        val cur = _state.value
+        update {
+            cur.copy(
+                vocals = f("voc", cur.vocals), bass = f("bass", cur.bass),
+                treble = f("treb", cur.treble), reverb = f("rev", cur.reverb),
+                echo = f("echo", cur.echo), width = f("wid", cur.width),
+                spatialMode = enumOr(map["sp"], cur.spatialMode),
+                motionEffect = enumOr(map["mot"], cur.motionEffect),
+                speed = f("spd", cur.speed), intensity = f("int", cur.intensity),
+                spatialReverb = f("srev", cur.spatialReverb),
+                peqEnabled = map["peq"] == "1",
+                peqGainsDb = list("pg", cur.peqGainsDb),
+                peqFreqsHz = list("pf", cur.peqFreqsHz),
+                peqQ = f("pq", cur.peqQ),
+                compEnabled = map["comp"] == "1",
+                compThresholdDb = f("thr", cur.compThresholdDb),
+                compRatio = f("rat", cur.compRatio),
+                compMakeupDb = f("mk", cur.compMakeupDb),
+                limiterEnabled = map["lim"] == "1",
+                limiterCeilingDb = f("ceil", cur.limiterCeilingDb),
+                balance = f("bal", cur.balance), monoBass = f("mb", cur.monoBass),
+                bassCrossoverHz = f("xo", cur.bassCrossoverHz),
+                subsonicEnabled = map["sub"] == "1",
+                subsonicHz = f("subhz", cur.subsonicHz),
+                reverbType = enumOr(map["rtype"], cur.reverbType),
+                reverbSize = f("rsize", cur.reverbSize),
+                reverbDamping = f("rdamp", cur.reverbDamping),
+                reverbPredelayMs = f("rpre", cur.reverbPredelayMs),
+                vocalProtectHz = f("vprot", cur.vocalProtectHz),
+                preset = presetName,
+            )
+        }
+        return true
+    }
+
+    fun saveUserPreset(name: String): Boolean {
+        val clean = name.replace(Regex("[\\t\\r\\n;]"), " ").trim().take(30)
+        if (clean.isEmpty()) return false
+        synchronized(lock) {
+            val next = (_userPresets.value.filterNot { it.first.equals(clean, true) } +
+                (clean to exportCode())).takeLast(30)
+            _userPresets.value = next
+            prefs?.edit()?.putString(KEY_USER_PRESETS, encodeUserPresets(next))?.apply()
+        }
+        update { it.copy(preset = clean) }
+        return true
+    }
+
+    fun deleteUserPreset(name: String) {
+        synchronized(lock) {
+            val next = _userPresets.value.filterNot { it.first == name }
+            _userPresets.value = next
+            prefs?.edit()?.putString(KEY_USER_PRESETS, encodeUserPresets(next))?.apply()
+        }
+    }
+
+    private fun encodeUserPresets(list: List<Pair<String, String>>): String =
+        list.joinToString("\n") { "${it.first}\t${it.second}" }
+
+    private fun decodeUserPresets(raw: String?): List<Pair<String, String>> =
+        raw?.lines()?.mapNotNull { line ->
+            val i = line.indexOf('\t')
+            if (i <= 0) null else line.substring(0, i) to line.substring(i + 1)
+        }?.filter { it.second.startsWith("R2MIX1") } ?: emptyList()
 
     private fun load(prefs: SharedPreferences): R2FxState = sanitize(
         R2FxState(
@@ -184,8 +361,33 @@ object R2FxSettings {
             intensity = prefs.getFloat(KEY_INTENSITY, 0.7f),
             spatialReverb = prefs.getFloat(KEY_SPATIAL_REVERB, 0.3f),
             preset = prefs.getString(KEY_PRESET, "Flat") ?: "Flat",
+            peqEnabled = prefs.getBoolean(KEY_PEQ_ENABLED, false),
+            peqGainsDb = decodeFloatList(prefs.getString(KEY_PEQ_GAINS, null), List(PEQ_BANDS) { 0f }),
+            peqFreqsHz = decodeFloatList(prefs.getString(KEY_PEQ_FREQS, null), PEQ_DEFAULT_FREQS),
+            peqQ = prefs.getFloat(KEY_PEQ_Q, 1f),
+            compEnabled = prefs.getBoolean(KEY_COMP_ENABLED, false),
+            compThresholdDb = prefs.getFloat(KEY_COMP_THRESHOLD, -18f),
+            compRatio = prefs.getFloat(KEY_COMP_RATIO, 3f),
+            compMakeupDb = prefs.getFloat(KEY_COMP_MAKEUP, 0f),
+            limiterEnabled = prefs.getBoolean(KEY_LIMITER_ENABLED, false),
+            limiterCeilingDb = prefs.getFloat(KEY_LIMITER_CEILING, -1f),
+            balance = prefs.getFloat(KEY_BALANCE, 0f),
+            monoBass = prefs.getFloat(KEY_MONO_BASS, 0f),
+            bassCrossoverHz = prefs.getFloat(KEY_BASS_XO, 120f),
+            subsonicEnabled = prefs.getBoolean(KEY_SUBSONIC_ENABLED, false),
+            subsonicHz = prefs.getFloat(KEY_SUBSONIC_HZ, 30f),
+            reverbType = enumOr(prefs.getString(KEY_REVERB_TYPE, null), R2ReverbType.HALL),
+            reverbSize = prefs.getFloat(KEY_REVERB_SIZE, 0.5f),
+            reverbDamping = prefs.getFloat(KEY_REVERB_DAMPING, 0.5f),
+            reverbPredelayMs = prefs.getFloat(KEY_REVERB_PREDELAY, 20f),
+            vocalProtectHz = prefs.getFloat(KEY_VOCAL_PROTECT, 120f),
         ),
     )
+
+    private fun decodeFloatList(raw: String?, default: List<Float>): List<Float> {
+        val parsed = raw?.split(",")?.mapNotNull { it.toFloatOrNull() }
+        return if (parsed != null && parsed.size == PEQ_BANDS) parsed else default
+    }
 
     private fun persistLocked(state: R2FxState) {
         val editor = prefs?.edit() ?: return
@@ -201,6 +403,26 @@ object R2FxSettings {
         editor.putFloat(KEY_INTENSITY, state.intensity)
         editor.putFloat(KEY_SPATIAL_REVERB, state.spatialReverb)
         editor.putString(KEY_PRESET, state.preset)
+        editor.putBoolean(KEY_PEQ_ENABLED, state.peqEnabled)
+        editor.putString(KEY_PEQ_GAINS, state.peqGainsDb.joinToString(","))
+        editor.putString(KEY_PEQ_FREQS, state.peqFreqsHz.joinToString(","))
+        editor.putFloat(KEY_PEQ_Q, state.peqQ)
+        editor.putBoolean(KEY_COMP_ENABLED, state.compEnabled)
+        editor.putFloat(KEY_COMP_THRESHOLD, state.compThresholdDb)
+        editor.putFloat(KEY_COMP_RATIO, state.compRatio)
+        editor.putFloat(KEY_COMP_MAKEUP, state.compMakeupDb)
+        editor.putBoolean(KEY_LIMITER_ENABLED, state.limiterEnabled)
+        editor.putFloat(KEY_LIMITER_CEILING, state.limiterCeilingDb)
+        editor.putFloat(KEY_BALANCE, state.balance)
+        editor.putFloat(KEY_MONO_BASS, state.monoBass)
+        editor.putFloat(KEY_BASS_XO, state.bassCrossoverHz)
+        editor.putBoolean(KEY_SUBSONIC_ENABLED, state.subsonicEnabled)
+        editor.putFloat(KEY_SUBSONIC_HZ, state.subsonicHz)
+        editor.putString(KEY_REVERB_TYPE, state.reverbType.name)
+        editor.putFloat(KEY_REVERB_SIZE, state.reverbSize)
+        editor.putFloat(KEY_REVERB_DAMPING, state.reverbDamping)
+        editor.putFloat(KEY_REVERB_PREDELAY, state.reverbPredelayMs)
+        editor.putFloat(KEY_VOCAL_PROTECT, state.vocalProtectHz)
         editor.apply()
     }
 
@@ -214,6 +436,26 @@ object R2FxSettings {
         speed = state.speed.finiteOr(0.35f).coerceIn(0f, 1f),
         intensity = state.intensity.finiteOr(0.7f).coerceIn(0f, 1f),
         spatialReverb = state.spatialReverb.finiteOr(0.3f).coerceIn(0f, 1f),
+        peqGainsDb = List(PEQ_BANDS) { i ->
+            (state.peqGainsDb.getOrNull(i) ?: 0f).finiteOr(0f).coerceIn(-12f, 12f)
+        },
+        peqFreqsHz = List(PEQ_BANDS) { i ->
+            (state.peqFreqsHz.getOrNull(i) ?: PEQ_DEFAULT_FREQS[i])
+                .finiteOr(PEQ_DEFAULT_FREQS[i]).coerceIn(30f, 16000f)
+        },
+        peqQ = state.peqQ.finiteOr(1f).coerceIn(0.4f, 4f),
+        compThresholdDb = state.compThresholdDb.finiteOr(-18f).coerceIn(-36f, 0f),
+        compRatio = state.compRatio.finiteOr(3f).coerceIn(1f, 20f),
+        compMakeupDb = state.compMakeupDb.finiteOr(0f).coerceIn(0f, 12f),
+        limiterCeilingDb = state.limiterCeilingDb.finiteOr(-1f).coerceIn(-6f, 0f),
+        balance = state.balance.finiteOr(0f).coerceIn(-1f, 1f),
+        monoBass = state.monoBass.finiteOr(0f).coerceIn(0f, 1f),
+        bassCrossoverHz = state.bassCrossoverHz.finiteOr(120f).coerceIn(60f, 250f),
+        subsonicHz = state.subsonicHz.finiteOr(30f).coerceIn(20f, 120f),
+        reverbSize = state.reverbSize.finiteOr(0.5f).coerceIn(0f, 1f),
+        reverbDamping = state.reverbDamping.finiteOr(0.5f).coerceIn(0f, 1f),
+        reverbPredelayMs = state.reverbPredelayMs.finiteOr(20f).coerceIn(0f, 120f),
+        vocalProtectHz = state.vocalProtectHz.finiteOr(120f).coerceIn(80f, 300f),
     )
 
     private fun Float.finiteOr(default: Float): Float = if (isFinite()) this else default
@@ -234,6 +476,27 @@ object R2FxSettings {
     private const val KEY_INTENSITY = "intensity"
     private const val KEY_SPATIAL_REVERB = "spatial_reverb"
     private const val KEY_PRESET = "preset"
+    private const val KEY_USER_PRESETS = "user_presets"
+    private const val KEY_PEQ_ENABLED = "peq_enabled"
+    private const val KEY_PEQ_GAINS = "peq_gains"
+    private const val KEY_PEQ_FREQS = "peq_freqs"
+    private const val KEY_PEQ_Q = "peq_q"
+    private const val KEY_COMP_ENABLED = "comp_enabled"
+    private const val KEY_COMP_THRESHOLD = "comp_threshold"
+    private const val KEY_COMP_RATIO = "comp_ratio"
+    private const val KEY_COMP_MAKEUP = "comp_makeup"
+    private const val KEY_LIMITER_ENABLED = "limiter_enabled"
+    private const val KEY_LIMITER_CEILING = "limiter_ceiling"
+    private const val KEY_BALANCE = "balance"
+    private const val KEY_MONO_BASS = "mono_bass"
+    private const val KEY_BASS_XO = "bass_crossover"
+    private const val KEY_SUBSONIC_ENABLED = "subsonic_enabled"
+    private const val KEY_SUBSONIC_HZ = "subsonic_hz"
+    private const val KEY_REVERB_TYPE = "reverb_type"
+    private const val KEY_REVERB_SIZE = "reverb_size"
+    private const val KEY_REVERB_DAMPING = "reverb_damping"
+    private const val KEY_REVERB_PREDELAY = "reverb_predelay"
+    private const val KEY_VOCAL_PROTECT = "vocal_protect"
 }
 
 /**
@@ -317,6 +580,29 @@ class R2FxStage {
     private var reverbFeedback = 0.84f
     private var reverbDamp = 0.4f
 
+    // ---- Pro Studio DSP state (v2.6.3) ----
+    private val peqFiltersL = Array(PEQ_BANDS) { R2Biquad() }
+    private val peqFiltersR = Array(PEQ_BANDS) { R2Biquad() }
+    private val peqCoeffs = FloatArray(5)
+    private val peqSmoothGains = FloatArray(PEQ_BANDS)
+    private var peqCoeffRate = 0
+    private var peqCoeffQ = Float.NaN
+    private val peqCoeffFreqs = FloatArray(PEQ_BANDS) { Float.NaN }
+    private val subsonicL = R2Biquad()
+    private val subsonicR = R2Biquad()
+    private var subsonicCoeffHz = Float.NaN
+    private var balanceSmooth = 0f
+    private var monoBassSmooth = 0f
+    private var lowL = 0f
+    private var lowR = 0f
+    private var predelayBuf = FloatArray(0)
+    private var predelayIndex = 0
+    private var compEnv = 0f
+    private var compGainSmooth = 1f
+    private var meterPeak = 0f
+    private var meterSumSq = 0.0
+    private var meterCount = 0
+
     /** Drops delay/reverb/filter state (seek, route change); settings and phase stay. */
     fun flush() {
         echoBuf.fill(0f)
@@ -330,7 +616,16 @@ class R2FxStage {
         bassFilterR.reset()
         trebleFilterL.reset()
         trebleFilterR.reset()
+        peqFiltersL.forEach { it.reset() }
+        peqFiltersR.forEach { it.reset() }
+        subsonicL.reset()
+        subsonicR.reset()
+        predelayBuf.fill(0f)
+        compEnv = 0f
+        compGainSmooth = 1f
         lowMid = 0f
+        lowL = 0f
+        lowR = 0f
         lpL = 0f
         lpR = 0f
         tailFrames = 0
@@ -347,6 +642,9 @@ class R2FxStage {
         } else if (tailFrames <= 0) {
             if (!wasBypassed) snapToNeutral()
             wasBypassed = true
+            // Loudness meter while bypassed: read-only scan, buffer untouched,
+            // only while the Mixer sheet asks for it.
+            if (R2FxSettings.meterRequested) publishMeter(output, channelCount)
             return
         }
         if (sampleRate != this.sampleRate) configureRate(sampleRate)
@@ -396,10 +694,48 @@ class R2FxStage {
 
         updateShelfCoeffs(sampleRate)
 
+        // ---- Pro Studio per-buffer parameters (glide, never step) ----
+        lowMidCoeff = poleCoeff(if (active) target.vocalProtectHz else 120f, sampleRate)
+        balanceSmooth += ((if (active) target.balance else 0f) - balanceSmooth) * bufferAlpha
+        monoBassSmooth += ((if (active) target.monoBass else 0f) - monoBassSmooth) * bufferAlpha
+        val monoCoeff = poleCoeff(target.bassCrossoverHz, sampleRate)
+        val peqOn = active && target.peqEnabled
+        if (peqOn) updatePeqCoeffs(target, sampleRate, bufferAlpha)
+        val subsonicOn = active && target.subsonicEnabled
+        if (subsonicOn && target.subsonicHz != subsonicCoeffHz) {
+            subsonicCoeffHz = target.subsonicHz
+            highPassCoeffs(target.subsonicHz, sampleRate, peqCoeffs)
+            subsonicL.setCoeffs(peqCoeffs)
+            subsonicR.setCoeffs(peqCoeffs)
+        }
+        val compOn = active && target.compEnabled
+        val compThreshold = 10.0.pow(target.compThresholdDb / 20.0).toFloat()
+        val compMakeup = 10.0.pow(target.compMakeupDb / 20.0).toFloat()
+        val compAttack = onePole(sampleRate, 0.003f)
+        val compRelease = onePole(sampleRate, 0.18f)
+        val limiterOn = active && target.limiterEnabled
+        val limiterCeiling = 10.0.pow(target.limiterCeilingDb / 20.0).toFloat()
+        val predelayFrames = (target.reverbPredelayMs * sampleRate / 1000f).toInt()
+            .coerceIn(0, predelayBuf.size / 2 - 1)
+
         // Room character and effect low-pass glide per buffer; stepping a comb
         // feedback or a pole coefficient that slowly cannot click.
-        var feedbackTarget = 0.89f
-        var dampTarget = 0.4f
+        // Reverb Studio type recipe; size stretches decay, damping darkens.
+        var feedbackTarget = when (target.reverbType) {
+            R2ReverbType.ROOM -> 0.72f + 0.14f * target.reverbSize
+            R2ReverbType.HALL -> 0.84f + 0.11f * target.reverbSize
+            R2ReverbType.PLATE -> 0.80f + 0.10f * target.reverbSize
+        }
+        var dampTarget = when (target.reverbType) {
+            R2ReverbType.ROOM -> 0.35f + 0.45f * target.reverbDamping
+            R2ReverbType.HALL -> 0.15f + 0.45f * target.reverbDamping
+            R2ReverbType.PLATE -> 0.05f + 0.35f * target.reverbDamping
+        }
+        val reverbTypeWet = when (target.reverbType) {
+            R2ReverbType.ROOM -> 0.85f
+            R2ReverbType.HALL -> 1.15f
+            R2ReverbType.PLATE -> 1f
+        }
         if (spatialOn) {
             when (effect) {
                 R2MotionEffect.ORBIT, R2MotionEffect.WAVE, R2MotionEffect.PING_PONG -> {
@@ -533,9 +869,38 @@ class R2FxStage {
             var l = mid + side
             var r = mid - side
 
+            // --- Stereo imager balance + bass management mono-bass:
+            // below the crossover both channels share the same low end,
+            // which tightens bass on speakers/earbuds without losing weight.
+            if (monoBassSmooth > 0.001f) {
+                lowL += monoCoeff * (l - lowL)
+                lowR += monoCoeff * (r - lowR)
+                val lowAvg = (lowL + lowR) * 0.5f
+                l += monoBassSmooth * (lowAvg - lowL)
+                r += monoBassSmooth * (lowAvg - lowR)
+            } else {
+                lowL = l; lowR = r
+            }
+            if (balanceSmooth != 0f) {
+                l *= if (balanceSmooth > 0f) 1f - balanceSmooth else 1f
+                r *= if (balanceSmooth < 0f) 1f + balanceSmooth else 1f
+            }
+
             // --- Bass / treble shelves ---
             l = trebleFilterL.process(bassFilterL.process(l))
             r = trebleFilterR.process(bassFilterR.process(r))
+
+            // --- Parametric EQ Pro (5 peaking biquads) + subsonic high-pass ---
+            if (peqOn) {
+                for (band in 0 until PEQ_BANDS) {
+                    l = peqFiltersL[band].process(l)
+                    r = peqFiltersR[band].process(r)
+                }
+            }
+            if (subsonicOn) {
+                l = subsonicL.process(l)
+                r = subsonicR.process(r)
+            }
 
             // --- Effect low-pass (Car / Underwater); coefficient 1 is a true bypass,
             // and the state tracks the input there so engaging it cannot click. ---
@@ -571,8 +936,18 @@ class R2FxStage {
             // at switch-off while the wet mix falls slowly: the tail rings out. ---
             var wetL = 0f
             var wetR = 0f
-            val sendL = l * reverbSend
-            val sendR = r * reverbSend
+            // Reverb Studio pre-delay: dry stays upfront, room arrives later.
+            val preAt = predelayIndex * 2
+            val readIndex = if (predelayIndex - predelayFrames >= 0) {
+                predelayIndex - predelayFrames
+            } else {
+                predelayIndex - predelayFrames + predelayBuf.size / 2
+            }
+            val sendL = (if (predelayFrames == 0) l else predelayBuf[readIndex * 2]) * reverbSend
+            val sendR = (if (predelayFrames == 0) r else predelayBuf[readIndex * 2 + 1]) * reverbSend
+            predelayBuf[preAt] = l
+            predelayBuf[preAt + 1] = r
+            predelayIndex = if (predelayIndex + 1 >= predelayBuf.size / 2) 0 else predelayIndex + 1
             for (i in 0 until COMB_COUNT) {
                 val bufL = combL[i]
                 val atL = combIdxL[i]
@@ -609,21 +984,156 @@ class R2FxStage {
                 wetR = yR - AP_GAIN * storedR
                 apIdxR[i] = if (atR + 1 == bufR.size) 0 else atR + 1
             }
-            val reverbWet = reverbMix * 1.7f * wetMod
+            val reverbWet = reverbMix * 1.7f * wetMod * reverbTypeWet
             l += wetL * reverbWet
             r += wetR * reverbWet
 
+            // --- Compressor (linked stereo) + limiter ceiling ---
+            if (compOn) {
+                val level = maxOf(abs(l), abs(r))
+                val coeff = if (level > compEnv) compAttack else compRelease
+                compEnv += coeff * (level - compEnv)
+                val targetGain = if (compEnv > compThreshold && compEnv > 0.0001f) {
+                    (compThreshold / compEnv).pow(1f - 1f / target.compRatio)
+                } else {
+                    1f
+                }
+                compGainSmooth += (targetGain - compGainSmooth) *
+                    (if (targetGain < compGainSmooth) compAttack else compRelease)
+                val g = compGainSmooth * compMakeup
+                l *= g
+                r *= g
+            } else {
+                compEnv = 0f
+                compGainSmooth = 1f
+            }
+            var outL = l * makeup
+            var outR = r * makeup
+            if (limiterOn) {
+                outL = limitSample(outL, limiterCeiling)
+                outR = limitSample(outR, limiterCeiling)
+            }
+            if (R2FxSettings.meterRequested) {
+                meterPeak = maxOf(meterPeak, abs(outL), abs(outR))
+                meterSumSq += (outL * outL + outR * outR).toDouble()
+                meterCount += 2
+            }
             if (channelCount == 2) {
-                scratch[index] = softClip(l * makeup)
-                scratch[index + 1] = softClip(r * makeup)
+                scratch[index] = softClip(outL)
+                scratch[index + 1] = softClip(outR)
             } else {
                 // Mono was duplicated through the stereo chain; fold back down.
                 // Pan becomes a gentle swell, everything else applies as usual.
-                scratch[index] = softClip((l + r) * 0.5f * makeup)
+                scratch[index] = softClip((outL + outR) * 0.5f)
             }
+        }
+        if (R2FxSettings.meterRequested && meterCount > 0) {
+            publishMeterValues(
+                meterPeak,
+                sqrt(meterSumSq / meterCount).toFloat(),
+                if (compOn) 20f * log10(compGainSmooth.coerceAtLeast(0.001f)) else 0f,
+            )
+            meterPeak = 0f
+            meterSumSq = 0.0
+            meterCount = 0
         }
         samples.position(base)
         samples.put(scratch, 0, total)
+    }
+
+    /** PEQ coefficients from smoothed gains; recomputed only when they move. */
+    private fun updatePeqCoeffs(target: R2FxState, rate: Int, bufferAlpha: Float) {
+        var moved = false
+        for (band in 0 until PEQ_BANDS) {
+            val goal = target.peqGainsDb[band]
+            val next = peqSmoothGains[band] + (goal - peqSmoothGains[band]) * bufferAlpha
+            if (abs(next - peqSmoothGains[band]) > 0.01f) moved = true
+            peqSmoothGains[band] = next
+        }
+        val shapeChanged = rate != peqCoeffRate || target.peqQ != peqCoeffQ ||
+            target.peqFreqsHz.indices.any { target.peqFreqsHz[it] != peqCoeffFreqs[it] }
+        if (!moved && !shapeChanged) return
+        peqCoeffRate = rate
+        peqCoeffQ = target.peqQ
+        for (band in 0 until PEQ_BANDS) peqCoeffFreqs[band] = target.peqFreqsHz[band]
+        for (band in 0 until PEQ_BANDS) {
+            peakingCoeffs(
+                freqHz = target.peqFreqsHz[band],
+                gainDb = peqSmoothGains[band],
+                q = target.peqQ,
+                rate = rate,
+                out = peqCoeffs,
+            )
+            peqFiltersL[band].setCoeffs(peqCoeffs)
+            peqFiltersR[band].setCoeffs(peqCoeffs)
+        }
+    }
+
+    /** RBJ peaking EQ. */
+    private fun peakingCoeffs(freqHz: Float, gainDb: Float, q: Float, rate: Int, out: FloatArray) {
+        val a = 10.0.pow(gainDb / 40.0)
+        val w = TWO_PI * freqHz.coerceIn(20f, rate * 0.45f) / rate
+        val cosW = cos(w)
+        val alpha = sin(w) / (2.0 * q.coerceIn(0.2f, 8f))
+        val b0 = 1.0 + alpha * a
+        val b1 = -2.0 * cosW
+        val b2 = 1.0 - alpha * a
+        val a0 = 1.0 + alpha / a
+        val a1 = -2.0 * cosW
+        val a2 = 1.0 - alpha / a
+        out[0] = (b0 / a0).toFloat(); out[1] = (b1 / a0).toFloat(); out[2] = (b2 / a0).toFloat()
+        out[3] = (a1 / a0).toFloat(); out[4] = (a2 / a0).toFloat()
+    }
+
+    /** RBJ high-pass, Q = 1/sqrt(2) (Butterworth) for the subsonic filter. */
+    private fun highPassCoeffs(freqHz: Float, rate: Int, out: FloatArray) {
+        val w = TWO_PI * freqHz.coerceIn(10f, rate * 0.45f) / rate
+        val cosW = cos(w)
+        val alpha = sin(w) / (2.0 * 0.7071)
+        val b0 = (1.0 + cosW) / 2.0
+        val b1 = -(1.0 + cosW)
+        val b2 = (1.0 + cosW) / 2.0
+        val a0 = 1.0 + alpha
+        val a1 = -2.0 * cosW
+        val a2 = 1.0 - alpha
+        out[0] = (b0 / a0).toFloat(); out[1] = (b1 / a0).toFloat(); out[2] = (b2 / a0).toFloat()
+        out[3] = (a1 / a0).toFloat(); out[4] = (a2 / a0).toFloat()
+    }
+
+    /** Soft-knee ceiling: untouched below 85% of ceiling, rounds into it. */
+    private fun limitSample(value: Float, ceiling: Float): Float {
+        val knee = ceiling * 0.85f
+        val size = abs(value)
+        if (size <= knee) return value
+        val over = (size - knee) / (ceiling - knee).coerceAtLeast(0.001f)
+        val rounded = knee + (ceiling - knee) * tanh(over)
+        return if (value < 0f) -rounded else rounded
+    }
+
+    /** Read-only meter scan for the bypassed path; never writes the buffer. */
+    private fun publishMeter(output: ByteBuffer, channelCount: Int) {
+        val samples = output.duplicate().order(ByteOrder.nativeOrder()).asFloatBuffer()
+        var peak = 0f
+        var sumSq = 0.0
+        var count = 0
+        while (samples.hasRemaining()) {
+            val v = samples.get()
+            if (v.isFinite()) {
+                peak = maxOf(peak, abs(v))
+                sumSq += (v * v).toDouble()
+                count++
+            }
+        }
+        if (count > 0) publishMeterValues(peak, sqrt(sumSq / count).toFloat(), 0f)
+    }
+
+    private fun publishMeterValues(peak: Float, rms: Float, gainReductionDb: Float) {
+        fun db(v: Float): Float =
+            if (v <= 0.0001f) -60f else (20f * log10(v)).coerceIn(-60f, 6f)
+        R2FxSettings.meterPeakDb = db(peak)
+        R2FxSettings.meterRmsDb = db(rms)
+        R2FxSettings.meterGainReductionDb = gainReductionDb.coerceIn(-24f, 0f)
+        R2FxSettings.meterUpdatedMs = SystemClock.uptimeMillis()
     }
 
     private fun snapToNeutral() {
@@ -639,6 +1149,12 @@ class R2FxStage {
         makeup = 1f
         panDepthSmooth = 0f
         lpCoeff = 1f
+        balanceSmooth = 0f
+        monoBassSmooth = 0f
+        compEnv = 0f
+        compGainSmooth = 1f
+        peqSmoothGains.fill(0f)
+        peqCoeffRate = 0
     }
 
     private fun configureRate(rate: Int) {
@@ -646,6 +1162,8 @@ class R2FxStage {
         lowMidCoeff = poleCoeff(LOW_MID_HZ, rate)
         echoDelayFrames = (ECHO_MS * rate / 1000f).toInt().coerceAtLeast(1)
         echoBuf = FloatArray(echoDelayFrames * 2)
+        predelayBuf = FloatArray(((130f * rate / 1000f).toInt().coerceAtLeast(2)) * 2)
+        predelayIndex = 0
         echoIndex = 0
         combL = Array(COMB_COUNT) { FloatArray(msToFrames(COMB_MS[it], rate)) }
         combR = Array(COMB_COUNT) { FloatArray(msToFrames(COMB_MS[it] + STEREO_SPREAD_MS, rate)) }

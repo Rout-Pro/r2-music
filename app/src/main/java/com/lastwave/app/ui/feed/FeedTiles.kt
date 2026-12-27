@@ -494,9 +494,15 @@ internal fun PinnedChipsBar(
         }
         if (index >= 0) index + 1 else 0
     }
+    // Remembered (v2.6.3 smoothness): rebuilding the tab item list on every
+    // Feed recomposition also handed GlassTabSwitch a brand-new list each
+    // time, defeating its skipping while scrolling.
+    val tabItems = remember(chips) {
+        listOf(com.lastwave.app.ui.common.GlassTabItem("All")) +
+            chips.map { com.lastwave.app.ui.common.GlassTabItem(it.title) }
+    }
     com.lastwave.app.ui.common.GlassTabSwitch(
-        items = listOf(com.lastwave.app.ui.common.GlassTabItem("All")) +
-            chips.map { com.lastwave.app.ui.common.GlassTabItem(it.title) },
+        items = tabItems,
         selectedIndex = selectedIndex,
         onSelect = { index -> onChipClick(if (index == 0) null else chips[index - 1]) },
         scrollable = true,
@@ -535,7 +541,7 @@ internal fun QuickTileCard(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
-    val tileShape = RoundedCornerShape(18.dp)
+    val tileShape = remember { RoundedCornerShape(18.dp) }
 
     // Per-type vibrant gradient pairs for the artwork/icon box matching modern expressive designs
     val isYtLikedTile = tile.collection == "yt_liked" || tile.playlistId == "yt_liked"
@@ -546,28 +552,31 @@ internal fun QuickTileCard(
     val isDiscoverTile = tile.collection == "radio" || tile.title.equals("Discover", ignoreCase = true)
     val isNewReleasesTile = tile.collection == "new_releases"
 
-    val iconGradient = when {
+    val scheme = MaterialTheme.colorScheme
+    val iconGradient = remember(tile, scheme) {
+        when {
         isLikedTile -> Brush.linearGradient(
-            colors = listOf(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.primary),
+            colors = listOf(scheme.primaryContainer, scheme.primary),
         )
         isMixTile -> Brush.linearGradient(
-            colors = listOf(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.secondary),
+            colors = listOf(scheme.secondaryContainer, scheme.secondary),
         )
         isMyMixTile -> Brush.linearGradient(
-            colors = listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)),
+            colors = listOf(scheme.surfaceVariant, scheme.onSurfaceVariant.copy(alpha = 0.5f)),
         )
         isDiscoverTile -> Brush.linearGradient(
-            colors = listOf(MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.tertiary),
+            colors = listOf(scheme.tertiaryContainer, scheme.tertiary),
         )
         isNewReleasesTile -> Brush.linearGradient(
-            colors = listOf(MaterialTheme.colorScheme.errorContainer, MaterialTheme.colorScheme.error),
+            colors = listOf(scheme.errorContainer, scheme.error),
         )
         else -> Brush.linearGradient(
             colors = listOf(
-                MaterialTheme.colorScheme.primaryContainer,
-                MaterialTheme.colorScheme.surfaceContainerHighest,
+                scheme.primaryContainer,
+                scheme.surfaceContainerHighest,
             ),
         )
+        }
     }
 
     Surface(

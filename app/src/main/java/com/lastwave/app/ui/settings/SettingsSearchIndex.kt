@@ -2237,9 +2237,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "audio.mixer",
-                    title = "Mixer - 3D/8D/16D",
-                    subtitle = "Vocals, bass, reverb, echo and spatial audio in the player",
-                    keywords = listOf("mixer", "bass boost", "vocal", "reverb", "echo", "3d", "8d", "16d", "spatial", "sound effect", "bass", "concert hall", "hall effect", "goonj"),
+                    title = "Mixer Pro Studio - 3D/8D/16D",
+                    subtitle = "PEQ, compressor, limiter, imager, reverb studio, vocal remover, meter, presets",
+                    keywords = listOf("mixer", "mixer pro", "pro studio", "parametric eq", "peq", "compressor", "limiter", "stereo imager", "balance", "mono bass", "bass management", "subsonic", "reverb studio", "hall", "room", "plate", "vocal remover", "karaoke", "loudness meter", "preset studio", "preset share", "pitch", "tempo", "speed pitch alag", "bass boost", "vocal", "reverb", "echo", "3d", "8d", "16d", "spatial", "sound effect", "bass", "concert hall", "hall effect", "goonj", "awaz badlo", "gaana slow", "gaana fast", "vocal hatao", "bass tight karo", "sound professional karo"),
                     icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -2253,7 +2253,7 @@ object SettingsSearchIndex {
                     id = "audio.equalizer",
                     title = "Equalizer",
                     subtitle = "15-band equalizer and presets in the player",
-                    keywords = listOf("equalizer", "eq", "band", "bass mids treble", "sound tune"),
+                    keywords = listOf("equalizer", "eq", "band", "bass mids treble", "sound tune", "parametric", "peq", "eq set karo", "awaz tune karo"),
                     icon = Icons.Rounded.Tune,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },

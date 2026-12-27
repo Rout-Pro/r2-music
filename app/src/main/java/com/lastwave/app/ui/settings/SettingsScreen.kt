@@ -605,6 +605,8 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var showRingtoneCutter by remember { mutableStateOf(false) }
+    var showMixerPro by remember { mutableStateOf(false) }
+    var showMixerEqualizer by remember { mutableStateOf(false) }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
@@ -769,6 +771,7 @@ fun SettingsScreen(
                     when {
                         entry.id.startsWith("r2extras.") -> { onOpenR2Extras(); return@SettingsSearchResultsList }
                         entry.id.startsWith("room.") -> { onOpenJam(); return@SettingsSearchResultsList }
+                        entry.id == "audio.mixer" -> { showMixerPro = true; return@SettingsSearchResultsList }
                     }
                     activeTab = entry.parentTab.takeUnless { it == SettingsTab.ROOT }
                     activeScrobbler = when (entry.id.substringBefore('.')) {
@@ -3361,6 +3364,28 @@ fun SettingsScreen(
         )
     }
 
+    if (showMixerPro) {
+        // Settings search "mixer / peq / compressor ..." opens the real
+        // Mixer Pro Studio sheet, wired to the live player for tempo/pitch.
+        val mixerPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
+        val mixerState by mixerPlayer.state.collectAsStateWithLifecycle()
+        com.lastwave.app.ui.player.R2FxSheet(
+            onDismiss = { showMixerPro = false },
+            onOpenEqualizer = { showMixerPro = false; showMixerEqualizer = true },
+            speed = mixerState.speed,
+            pitch = mixerState.pitch,
+            isPlaying = mixerState.isPlaying,
+            onSpeedChange = mixerPlayer::setSpeed,
+            onPitchChange = mixerPlayer::setPitch,
+            onResetSpeedPitch = mixerPlayer::resetPlaybackParameters,
+        )
+    }
+    if (showMixerEqualizer) {
+        EqualizerDialog(
+            onDismiss = { showMixerEqualizer = false },
+            onOpenAutoEq = { showMixerEqualizer = false },
+        )
+    }
     if (showRingtoneCutter) {
         com.lastwave.app.ui.ringtone.RingtoneCutterSheet(onDismiss = { showRingtoneCutter = false })
     }

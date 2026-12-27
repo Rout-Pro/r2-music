@@ -32,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -70,13 +71,15 @@ private val HeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24
 @Composable
 internal fun headerGlassWash(): Brush {
     val scheme = MaterialTheme.colorScheme
-    return Brush.horizontalGradient(
-        listOf(
-            scheme.primary.copy(alpha = 0.20f),
-            scheme.tertiary.copy(alpha = 0.08f),
-            scheme.secondary.copy(alpha = 0.16f),
-        ),
-    )
+    return remember(scheme.primary, scheme.tertiary, scheme.secondary) {
+        Brush.horizontalGradient(
+            listOf(
+                scheme.primary.copy(alpha = 0.20f),
+                scheme.tertiary.copy(alpha = 0.08f),
+                scheme.secondary.copy(alpha = 0.16f),
+            ),
+        )
+    }
 }
 
 /**
@@ -317,11 +320,48 @@ private fun androidx.compose.foundation.layout.BoxScope.FloatingHeaderFadeMask(
     backdrop: Backdrop?,
     background: Color,
 ) {
-    val fadeBrush = Brush.verticalGradient(
-        0f to Color.Black,
-        0.55f to Color.Black.copy(alpha = 0.55f),
-        1f to Color.Transparent,
-    )
+    // v2.6.3: content scrolling up under the floating "R2 Music" header must
+    // read clearly BLURRED (dhundhla), not merely faded. The old 18dp blur
+    // under a 0.72-alpha page veil washed out to a flat fade, so the blur is
+    // now deep (34dp, past the 24dp header-glass recipe) with stronger
+    // saturation, the veil is roughly halved so the blurred colours/text
+    // shapes stay visible through it, and the alpha mask holds near-full
+    // strength through the title zone before easing out in small steps to
+    // nothing at the bottom edge (no visible seam where sharp content
+    // resumes). Still no capsule/bar/rim: text and icons float.
+    // Brushes are remembered: this mask recomposes with the header, and
+    // rebuilding three gradient shaders per recomposition was pure waste
+    // on the scroll path.
+    val fadeBrush = remember {
+        Brush.verticalGradient(
+            0f to Color.Black,
+            0.45f to Color.Black.copy(alpha = 0.94f),
+            0.68f to Color.Black.copy(alpha = 0.62f),
+            0.86f to Color.Black.copy(alpha = 0.28f),
+            1f to Color.Transparent,
+        )
+    }
+    val veilBrush = remember(background) {
+        Brush.verticalGradient(
+            0f to background.copy(alpha = 0.42f),
+            0.55f to background.copy(alpha = 0.20f),
+            1f to background.copy(alpha = 0f),
+        )
+    }
+    if (backdrop == null) {
+        // No backdrop to blur (glass off / unsupported): a plain page-colour
+        // gradient needs no offscreen layer and no DstIn mask pass.
+        val fallbackBrush = remember(background) {
+            Brush.verticalGradient(
+                0f to background.copy(alpha = 0.94f),
+                0.55f to background.copy(alpha = 0.62f),
+                0.82f to background.copy(alpha = 0.28f),
+                1f to background.copy(alpha = 0f),
+            )
+        }
+        Box(Modifier.matchParentSize().background(fallbackBrush))
+        return
+    }
     Box(
         Modifier
             .matchParentSize()
@@ -330,33 +370,15 @@ private fun androidx.compose.foundation.layout.BoxScope.FloatingHeaderFadeMask(
                 drawContent()
                 drawRect(brush = fadeBrush, blendMode = BlendMode.DstIn)
             }
-            .then(
-                if (backdrop != null) {
-                    Modifier.drawBackdrop(
-                        backdrop = backdrop,
-                        shape = { RoundedCornerShape(0.dp) },
-                        effects = {
-                            colorControls(brightness = 0.02f, contrast = 1f, saturation = 1.25f)
-                            blur(18.dp.toPx())
-                        },
-                        onDrawSurface = {
-                            drawRect(
-                                brush = Brush.verticalGradient(
-                                    0f to background.copy(alpha = 0.72f),
-                                    0.6f to background.copy(alpha = 0.38f),
-                                    1f to background.copy(alpha = 0f),
-                                ),
-                            )
-                        },
-                    )
-                } else {
-                    Modifier.background(
-                        Brush.verticalGradient(
-                            0f to background.copy(alpha = 0.94f),
-                            0.6f to background.copy(alpha = 0.55f),
-                            1f to background.copy(alpha = 0f),
-                        ),
-                    )
+            .drawBackdrop(
+                backdrop = backdrop,
+                shape = { RoundedCornerShape(0.dp) },
+                effects = {
+                    colorControls(brightness = 0.02f, contrast = 1f, saturation = 1.45f)
+                    blur(34.dp.toPx())
+                },
+                onDrawSurface = {
+                    drawRect(brush = veilBrush)
                 },
             ),
     )

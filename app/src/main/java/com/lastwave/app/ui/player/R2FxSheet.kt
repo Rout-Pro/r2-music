@@ -96,7 +96,7 @@ internal fun R2FxSheet(
         if (granted) R2VisualizerPrefs.setEnabled(context, true)
     }
     var currentSpeed by remember(speed) { mutableFloatStateOf(speed.coerceIn(0.5f, 2f)) }
-    var currentPitch by remember(pitch) { mutableFloatStateOf(pitch.coerceIn(0.5f, 1.5f)) }
+    var currentPitch by remember(pitch) { mutableFloatStateOf(pitch.coerceIn(0.5f, 2f)) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
@@ -136,7 +136,7 @@ internal fun R2FxSheet(
             R2FxHeader(
                 icon = Icons.Rounded.Tune,
                 title = "Mixer",
-                subtitle = "Vocals, bass, reverb and stereo width",
+                subtitle = "Vocals, bass, reverb, width + Pro Studio",
                 onDismiss = onDismiss,
             )
 
@@ -210,7 +210,11 @@ internal fun R2FxSheet(
                 }
             }
 
-            // Speed & pitch (playback tempo; independent of the mixer above)
+            // Pro Studio: PEQ / dynamics / imager / reverb / vocal / meter /
+            // presets / bit-perfect USB, inside this same Mixer sheet.
+            R2ProStudioSection(fx)
+
+            // Tempo & pitch pro (independent controls; playback engine)
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
@@ -232,7 +236,7 @@ internal fun R2FxSheet(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "Speed & Pitch",
+                            text = "Tempo & Pitch Pro",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -255,7 +259,7 @@ internal fun R2FxSheet(
                         }
                     }
                     R2FxSlider(
-                        label = "Playback speed",
+                        label = "Tempo (speed, pitch stays)",
                         value = currentSpeed,
                         valueRange = 0.5f..2f,
                         valueText = String.format(java.util.Locale.US, "%.2fx", currentSpeed),
@@ -265,16 +269,23 @@ internal fun R2FxSheet(
                         currentSpeed = rounded
                         onSpeedChange(rounded)
                     }
+                    // Pitch in semitones, independent of tempo: -12..+12 st
+                    // maps to 0.5x..2x in the playback engine.
+                    val pitchSemitones = (12f * kotlin.math.ln(currentPitch.coerceIn(0.5f, 2f)) /
+                        kotlin.math.ln(2f))
                     R2FxSlider(
-                        label = "Pitch",
-                        value = currentPitch,
-                        valueRange = 0.5f..1.5f,
-                        valueText = String.format(java.util.Locale.US, "%.2fx", currentPitch),
-                        steps = 19,
-                    ) { v ->
-                        val rounded = (v * 100).roundToInt() / 100f
-                        currentPitch = rounded
-                        onPitchChange(rounded)
+                        label = "Pitch (tempo stays)",
+                        value = pitchSemitones,
+                        valueRange = -12f..12f,
+                        valueText = String.format(
+                            java.util.Locale.US, "%+.1f st", pitchSemitones,
+                        ),
+                        steps = 47,
+                    ) { st ->
+                        val factor = kotlin.math.exp(st * kotlin.math.ln(2f) / 12f)
+                            .coerceIn(0.5f, 2f)
+                        currentPitch = factor
+                        onPitchChange(factor)
                     }
                 }
             }
