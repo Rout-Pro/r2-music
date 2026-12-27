@@ -438,6 +438,7 @@ internal fun FeedMediaCard(
             ) {
                 Box(Modifier.fillMaxSize()) {
                     ArtworkImage(
+                        zenKanjiFallback = true,
                         name = title,
                         artist = subtitle,
                         embeddedUrl = artworkUrl,
@@ -528,6 +529,7 @@ internal fun RecentTrackCard(
         ) {
             Box(Modifier.fillMaxSize()) {
                 ArtworkImage(
+                        zenKanjiFallback = true,
                     name = track.name,
                     artist = primaryArtistName,
                     embeddedUrl = track.artworkUrl,
@@ -610,6 +612,7 @@ internal fun ChartTrackCard(
             ) {
                 Box(Modifier.fillMaxSize()) {
                     ArtworkImage(
+                        zenKanjiFallback = true,
                         name = track.title,
                         artist = ArtistHelper.primaryArtist(track.artist),
                         embeddedUrl = track.artworkUrl,
