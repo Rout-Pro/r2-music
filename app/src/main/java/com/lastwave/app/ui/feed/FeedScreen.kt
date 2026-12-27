@@ -61,6 +61,8 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -239,6 +241,9 @@ fun FeedScreen(
     val homeSectionsOrder by viewModel.homeSectionsOrder.collectAsStateWithLifecycle()
     val pinnedHomeSections by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
     var sectionMenuTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var showZenJamSheet by remember { mutableStateOf(false) }
+    var showZenEqSheet by remember { mutableStateOf(false) }
+    var showZenAutoEqSheet by remember { mutableStateOf(false) }
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
@@ -979,6 +984,82 @@ fun FeedScreen(
                                     greeting = greeting,
                                     formattedDate = formattedDate,
                                 )
+                            }
+                        }
+
+                        // Zen (Preview v10): glass-look search pill + R2 Extras.
+                        // Inline in captured content, so no backdrop sampling
+                        // (crash lesson): translucent tint + hairline + rim.
+                        item(key = "zen_search_extras", contentType = "zen_search_extras") {
+                            Column(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                            ) {
+                                Surface(
+                                    onClick = onOpenSearch,
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    shadowElevation = 2.dp,
+                                    modifier = Modifier.fillMaxWidth().height(54.dp),
+                                ) {
+                                    Row(
+                                        Modifier.fillMaxSize().padding(horizontal = 18.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    ) {
+                                        Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+                                        Text(
+                                            "Search songs, artists, albums…",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Text(
+                                        "R2 Extras",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        "Open ›",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onOpenSettings() }.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    )
+                                }
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    listOf(
+                                        Triple(Icons.Rounded.People, "Jam Room", "Listen together"),
+                                        Triple(Icons.Rounded.Tune, "Equalizer", "Shape your sound"),
+                                    ).forEachIndexed { idx, (icon, title, subtitle) ->
+                                        Surface(
+                                            onClick = { if (idx == 0) showZenJamSheet = true else showZenEqSheet = true },
+                                            shape = RoundedCornerShape(24.dp),
+                                            color = MaterialTheme.colorScheme.surfaceContainer,
+                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                            shadowElevation = 1.dp,
+                                            modifier = Modifier.weight(1f),
+                                        ) {
+                                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                Box(
+                                                    Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
+                                                    contentAlignment = Alignment.Center,
+                                                ) {
+                                                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+                                                }
+                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                                                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
@@ -1742,12 +1823,7 @@ fun FeedScreen(
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    HeaderActionButton(
-                        label = stringResource(R.string.settings),
-                        onClick = onOpenSettings,
-                    ) {
-                        com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
-                    }
+                    HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings)
                 },
             )
             // An active filter keeps its chips, or there would be no way back to the full Home.
@@ -1778,6 +1854,19 @@ fun FeedScreen(
     }
     }
 
+
+    if (showZenJamSheet) {
+        com.lastwave.app.ui.jam.LastWaveJamSheet(onDismiss = { showZenJamSheet = false })
+    }
+    if (showZenEqSheet) {
+        com.lastwave.app.ui.settings.EqualizerDialog(
+            onDismiss = { showZenEqSheet = false },
+            onOpenAutoEq = { showZenEqSheet = false; showZenAutoEqSheet = true },
+        )
+    }
+    if (showZenAutoEqSheet) {
+        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(onDismiss = { showZenAutoEqSheet = false })
+    }
 
     menuTrack?.let { track ->
         TrackContextMenuSheet(
