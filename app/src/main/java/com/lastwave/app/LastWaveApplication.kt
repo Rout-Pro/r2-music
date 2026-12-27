@@ -76,6 +76,13 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // After Diagnostics (attachBaseContext): Sentry's crash handler chains to its recorder.
         runCatching { com.lastwave.app.diagnostics.SentryReporting.start(this) }
         runCatching { com.lastwave.app.util.AppVisibility.install(this) }
+        // Premium audio controllers (head-tracking spatial, Smart EQ auto):
+        // both opt-in, collectors only; sensors/callbacks register on enable.
+        runCatching {
+            com.lastwave.app.playback.PremiumAudioControllers.start(
+                this, settingsPreferences, applicationScope,
+            )
+        }
         // Sync per-app locale (Settings -> Language) before any UI is drawn.
         // AppCompat restores the last requested locale itself; the collector
         // inside keeps it in sync with DataStore afterwards.
@@ -293,7 +300,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             }
             .respectCacheHeaders(false)
             .allowHardware(true)
-            .crossfade(150)
+            .crossfade(120)
             .build()
         cacheTrackingImageLoader = imageLoader
         applicationScope.launch(Dispatchers.IO) { refreshArtworkCacheUsage() }

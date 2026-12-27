@@ -143,7 +143,10 @@ fun ArtworkImage(
                 val builder = ImageRequest.Builder(context)
                     .data(requestUrl)
                     .diskCacheKey(requestUrl)
-                    .crossfade(300)
+                    .memoryCacheKey(requestUrl)
+                    // Short fade: a 300 ms crossfade on every row entering
+                    // during a fling kept dozens of alpha animations alive.
+                    .crossfade(120)
                 if (decodeSizePx != null) builder.size(decodeSizePx)
                 if (transformations.isNotEmpty()) builder.transformations(transformations)
                 builder.build()
@@ -186,15 +189,12 @@ fun ArtworkImage(
         } else if (zenKanjiFallback) {
             // Preview v10 fallback tiles: ink-wash gradient + kanji, picked
             // deterministically from the track so a row never flickers.
-            val tiles = listOf(
-                Triple("音源", Color(0xFF951E3C), Color(0xFF4A1024)),
-                Triple("静寂", Color(0xFF2E8B7A), Color(0xFF14524C)),
-                Triple("星光", Color(0xFF6E5AC8), Color(0xFF2B2A6E)),
-                Triple("音", Color(0xFFE8573E), Color(0xFF7A2415)),
-            )
-            val tile = tiles[((name + artist).hashCode() and Int.MAX_VALUE) % tiles.size]
+            val tile = ZEN_TILES[((name + artist).hashCode() and Int.MAX_VALUE) % ZEN_TILES.size]
+            val tileBrush = remember(tile) {
+                Brush.linearGradient(listOf(tile.second, tile.third))
+            }
             Box(
-                Modifier.fillMaxSize().background(Brush.linearGradient(listOf(tile.second, tile.third))),
+                Modifier.fillMaxSize().background(tileBrush),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
@@ -214,3 +214,10 @@ fun ArtworkImage(
         }
     }
 }
+
+private val ZEN_TILES = listOf(
+    Triple("音源", Color(0xFF951E3C), Color(0xFF4A1024)),
+    Triple("静寂", Color(0xFF2E8B7A), Color(0xFF14524C)),
+    Triple("星光", Color(0xFF6E5AC8), Color(0xFF2B2A6E)),
+    Triple("音", Color(0xFFE8573E), Color(0xFF7A2415)),
+)

@@ -90,22 +90,29 @@ fun ConcertMode(musicPlayer: MusicPlayer, onExit: () -> Unit) {
         label = "drift",
     )
 
+    // Concert Pro controls: stage intensity and an optional beat strobe
+    // (flash capped well below full white; off by default).
+    var intensity by remember { mutableStateOf(0.7f) }
+    var strobe by remember { mutableStateOf(false) }
+
     // Beat-ish pulse from the song position: two pulses per second while
     // playing, calm when paused.
     val beatPhase = (progress.positionMs % 500L) / 500f
-    val pulse = if (state.isPlaying) {
+    val pulse = (if (state.isPlaying) {
         (1f - beatPhase) * (1f - beatPhase)
     } else {
         0.15f
-    }
+    }) * (0.4f + 0.6f * intensity)
 
-    val palette = listOf(
+    val palette = remember {
+        listOf(
         Color(0xFFFF2E63),
         Color(0xFF7C4DFF),
         Color(0xFF00B0FF),
         Color(0xFF00E5A0),
-        Color(0xFFFFC400),
-    )
+            Color(0xFFFFC400),
+        )
+    }
     val shift = ((drift / (2 * PI)) * palette.size).toInt() % palette.size
     val colors = palette.drop(shift) + palette.take(shift)
 
@@ -170,7 +177,7 @@ fun ConcertMode(musicPlayer: MusicPlayer, onExit: () -> Unit) {
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Concert mode",
+                    "Concert mode Pro",
                     color = Color.White.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -224,6 +231,14 @@ fun ConcertMode(musicPlayer: MusicPlayer, onExit: () -> Unit) {
 
             Spacer(Modifier.weight(1f))
 
+            if (strobe && state.isPlaying) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color.White.copy(alpha = 0.16f * pulse)),
+                )
+            }
+
             // Frosted glass control pill (translucent tint + rim, no backdrop capture).
             Column(
                 Modifier
@@ -234,6 +249,37 @@ fun ConcertMode(musicPlayer: MusicPlayer, onExit: () -> Unit) {
                     .padding(horizontal = 18.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "Intensity",
+                        color = Color.White.copy(alpha = 0.85f),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    Slider(
+                        value = intensity,
+                        onValueChange = { intensity = it },
+                        modifier = Modifier.weight(1f),
+                        colors = SliderDefaults.colors(
+                            thumbColor = Color.White,
+                            activeTrackColor = Color.White,
+                            inactiveTrackColor = Color.White.copy(alpha = 0.35f),
+                        ),
+                    )
+                    Text(
+                        if (strobe) "Strobe on" else "Strobe",
+                        color = Color.White.copy(alpha = if (strobe) 1f else 0.7f),
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(Color.White.copy(alpha = if (strobe) 0.28f else 0.12f))
+                            .clickable { strobe = !strobe }
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    )
+                }
                 var scrubbing by remember { mutableStateOf<Float?>(null) }
                 val duration = progress.durationMs.coerceAtLeast(1L)
                 Slider(

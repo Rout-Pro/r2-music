@@ -269,9 +269,12 @@ data class MiscSettings(
     val floatingIslandOffsetXDp: Float = 0f,
     /** Island vertical offset from the camera centre, in dp. */
     val floatingIslandOffsetYDp: Float = 0f,
-    /** Show the island over other apps while playing in the background.
-     *  Still needs the system "Display over other apps" grant to appear. */
-    val islandOverlayEnabled: Boolean = true,
+    /** Smart EQ: clarity profile auto-switches by output device
+     *  (speaker / earbuds-wired / USB DAC). Off by default. */
+    val smartEqAutoEnabled: Boolean = false,
+    /** Head-tracking-like spatial: phone rotation pans the spatial stage.
+     *  Uses the rotation-vector sensor only while enabled. Off by default. */
+    val headTrackingSpatialEnabled: Boolean = false,
     /** Synced lyrics line inside the expanded island card. */
     val islandLyricsEnabled: Boolean = true,
     /** Shake the phone to skip to the next song. Off by default. */
@@ -650,7 +653,8 @@ class SettingsPreferences @Inject constructor(
         val FLOATING_ISLAND_SCALE = floatPreferencesKey("lw_floating_island_scale")
         val FLOATING_ISLAND_OFFSET_X = floatPreferencesKey("lw_floating_island_offset_x_dp_v2")
         val FLOATING_ISLAND_OFFSET_Y = floatPreferencesKey("lw_floating_island_offset_y_dp_v2")
-        val ISLAND_OVERLAY_ENABLED = booleanPreferencesKey("lw_island_overlay_enabled")
+        val SMART_EQ_AUTO = booleanPreferencesKey("lw_smart_eq_auto")
+        val HEAD_TRACKING_SPATIAL = booleanPreferencesKey("lw_head_tracking_spatial")
         val ISLAND_LYRICS_ENABLED = booleanPreferencesKey("lw_island_lyrics_enabled")
         val SHAKE_NEXT_ENABLED = booleanPreferencesKey("lw_shake_next_enabled")
         val HEADSET_BUTTON_ACTION = intPreferencesKey("lw_headset_button_action")
@@ -754,7 +758,8 @@ class SettingsPreferences @Inject constructor(
                 floatingIslandScale = (p.readSafely(Keys.FLOATING_ISLAND_SCALE) ?: 1f).coerceIn(0.7f, 1.4f),
                 floatingIslandOffsetXDp = (p.readSafely(Keys.FLOATING_ISLAND_OFFSET_X) ?: 0f).coerceIn(-160f, 160f),
                 floatingIslandOffsetYDp = (p.readSafely(Keys.FLOATING_ISLAND_OFFSET_Y) ?: 0f).coerceIn(-12f, 320f),
-                islandOverlayEnabled = p.readSafely(Keys.ISLAND_OVERLAY_ENABLED) ?: true,
+                smartEqAutoEnabled = p.readSafely(Keys.SMART_EQ_AUTO) ?: false,
+                headTrackingSpatialEnabled = p.readSafely(Keys.HEAD_TRACKING_SPATIAL) ?: false,
                 islandLyricsEnabled = p.readSafely(Keys.ISLAND_LYRICS_ENABLED) ?: true,
                 shakeNextEnabled = p.readSafely(Keys.SHAKE_NEXT_ENABLED) ?: false,
                 headsetButtonAction = (p.readSafely(Keys.HEADSET_BUTTON_ACTION) ?: 0).coerceIn(0, 2),
@@ -766,8 +771,7 @@ class SettingsPreferences @Inject constructor(
                 showAutoEqInVolumePanel = p.readSafely(Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL) ?: true,
                 isStudioMasterClarityEnabled = p.readSafely(Keys.MUSIC_ENHANCER) ?: true,
                 spatialisation = p.readSafely(Keys.SPATIALISATION) ?: false,
-                // Clarity is a single on/off again: always the Reference curve, never bypassed on spatial.
-                clarityPreset = 0,
+                clarityPreset = (p.readSafely(Keys.CLARITY_PRESET) ?: 0).coerceIn(0, 3),
                 clarityAtmosBypass = false,
                 isBitPerfectEnabled = p.readSafely(Keys.BIT_PERFECT_ENABLED) ?: false,
                 dsdOutputMode = DsdOutputMode.fromId(p.readSafely(Keys.DSD_OUTPUT_MODE)),
@@ -1258,8 +1262,12 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.FLOATING_ISLAND_OFFSET_Y] = offsetDp.coerceIn(-12f, 320f) }
     }
 
-    suspend fun setIslandOverlayEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.ISLAND_OVERLAY_ENABLED] = enabled }
+    suspend fun setSmartEqAutoEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SMART_EQ_AUTO] = enabled }
+    }
+
+    suspend fun setHeadTrackingSpatialEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.HEAD_TRACKING_SPATIAL] = enabled }
     }
 
     suspend fun setIslandLyricsEnabled(enabled: Boolean) {

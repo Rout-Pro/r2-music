@@ -1,8 +1,5 @@
 package com.lastwave.app.ui.settings
 
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BubbleChart
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.Card
@@ -31,113 +26,36 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lastwave.app.R
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.ui.common.glassCard
 import kotlin.math.roundToInt
 
 /**
- * Settings -> Now Playing -> Floating Island customization: size, position
- * (left/right, up/down) and the show-over-other-apps overlay. The same
- * values drive the in-app island and the background overlay island.
+ * Settings -> Now Playing -> Floating Island customization: size and
+ * position (left/right, up/down) of the in-app island, anchored on the
+ * camera by default. The island lives inside R2 Music only.
  */
 @Composable
 internal fun IslandCustomizeSection(
     misc: MiscSettings,
     viewModel: SettingsViewModel,
 ) {
-    val context = LocalContext.current
-    var canDrawOverlays by remember {
-        mutableStateOf(Settings.canDrawOverlays(context))
-    }
-    // Re-check the grant when returning from the system settings screen.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                canDrawOverlays = Settings.canDrawOverlays(context)
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         SectionLabel(stringResource(R.string.settings_island_customize))
         IslandPreview(misc)
-        SettingsGroup(rowCount = 6) { index, position ->
+        SettingsGroup(rowCount = 4) { index, position ->
             when (index) {
-                0 -> SettingsToggleCard(
-                    icon = Icons.Rounded.Layers,
-                    iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    title = stringResource(R.string.settings_island_overlay),
-                    subtitle = stringResource(
-                        when {
-                            !misc.islandOverlayEnabled -> R.string.settings_island_overlay_off
-                            canDrawOverlays -> R.string.settings_island_overlay_on
-                            else -> R.string.settings_island_overlay_no_permission
-                        },
-                    ),
-                    checked = misc.islandOverlayEnabled,
-                    onCheckedChange = viewModel::setIslandOverlayEnabled,
-                    position = position,
-                )
-                1 -> SettingsActionCard(
-                    icon = if (canDrawOverlays) Icons.Rounded.CheckCircle else Icons.Rounded.Layers,
-                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    title = stringResource(
-                        if (canDrawOverlays) {
-                            R.string.settings_island_overlay_permission_granted
-                        } else {
-                            R.string.settings_island_overlay_permission
-                        },
-                    ),
-                    subtitle = stringResource(
-                        if (canDrawOverlays) {
-                            R.string.settings_island_overlay_permission_granted_sub
-                        } else {
-                            R.string.settings_island_overlay_permission_sub
-                        },
-                    ),
-                    onClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(
-                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                    Uri.parse("package:${context.packageName}"),
-                                ),
-                            )
-                        }.onFailure {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
-                                )
-                            }
-                        }
-                    },
-                    position = position,
-                )
-                2 -> IslandSliderCard(
+                0 -> IslandSliderCard(
                     title = stringResource(R.string.settings_island_size),
                     valueLabel = "${(misc.floatingIslandScale * 100).roundToInt()}%",
                     value = misc.floatingIslandScale,
@@ -145,7 +63,7 @@ internal fun IslandCustomizeSection(
                     onValueChange = viewModel::setFloatingIslandScale,
                     position = position,
                 )
-                3 -> IslandSliderCard(
+                1 -> IslandSliderCard(
                     title = stringResource(R.string.settings_island_position_x),
                     valueLabel = when {
                         misc.floatingIslandOffsetXDp < -1f ->
@@ -165,7 +83,7 @@ internal fun IslandCustomizeSection(
                     onValueChange = viewModel::setFloatingIslandOffsetXDp,
                     position = position,
                 )
-                4 -> IslandSliderCard(
+                2 -> IslandSliderCard(
                     title = stringResource(R.string.settings_island_position_y),
                     valueLabel = stringResource(
                         R.string.settings_island_position_down,

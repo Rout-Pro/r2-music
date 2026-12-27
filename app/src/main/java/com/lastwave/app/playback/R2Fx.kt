@@ -82,6 +82,15 @@ object R2FxSettings {
     private val _state = MutableStateFlow(R2FxState())
     val state: StateFlow<R2FxState> = _state
 
+    /**
+     * Head-tracking-like spatial (Settings -> R2 Extras): while enabled,
+     * [headPan] (-1..1, from the phone's rotation sensor) offsets the
+     * spatial stage pan so the sound field stays put as the phone turns.
+     * Volatile, never persisted; the renderer thread reads it per buffer.
+     */
+    @Volatile var headTrackingEnabled: Boolean = false
+    @Volatile var headPan: Float = 0f
+
     private val lock = Any()
     private var prefs: SharedPreferences? = null
     private var dirtyBeforeInit = false
@@ -331,7 +340,8 @@ class R2FxStage {
     fun process(output: ByteBuffer, channelCount: Int, sampleRate: Int) {
         if (channelCount !in 1..2 || sampleRate !in MIN_RATE..MAX_RATE) return
         val target = R2FxSettings.state.value
-        val active = target.isActive
+        val headTracking = R2FxSettings.headTrackingEnabled
+        val active = target.isActive || headTracking
         if (active) {
             tailFrames = TAIL_SECONDS * sampleRate
         } else if (tailFrames <= 0) {
@@ -358,7 +368,7 @@ class R2FxStage {
         samples.get(scratch, 0, total)
         if (!active) tailFrames -= frames
 
-        val spatialOn = active && target.spatialMode != R2SpatialMode.OFF
+        val spatialOn = active && (target.spatialMode != R2SpatialMode.OFF || headTracking)
         if (spatialOn) lastSpatialMode = target.spatialMode
         val motionMode = if (spatialOn) target.spatialMode else lastSpatialMode
         val effect = target.motionEffect
@@ -484,9 +494,13 @@ class R2FxStage {
                 gainMod *= 1f - 0.38f * intensity * spatialAmt * behind
                 wetMod = 1f + 1.3f * intensity * spatialAmt * behind
             }
+            // Head-tracking offset rides on top of the motion pan; with no
+            // spatial mode selected it is the only pan, at a fixed depth.
+            val headOffset = if (headTracking) R2FxSettings.headPan.coerceIn(-1f, 1f) * 0.7f else 0f
+            val panDepth = if (target.spatialMode != R2SpatialMode.OFF) panDepthSmooth else 1f
             // Equal-power pan, scaled so centre sits a touch under unity and a
             // hard pan does not blast one ear; faded in by the spatial amount.
-            val angle = ((pan * panDepthSmooth).coerceIn(-1f, 1f) + 1f) * (PI / 4.0)
+            val angle = ((pan * panDepth + headOffset).coerceIn(-1f, 1f) + 1f) * (PI / 4.0)
             val gainL = 1f + ((cos(angle) * PAN_SCALE).toFloat() - 1f) * spatialAmt
             val gainR = 1f + ((sin(angle) * PAN_SCALE).toFloat() - 1f) * spatialAmt
 

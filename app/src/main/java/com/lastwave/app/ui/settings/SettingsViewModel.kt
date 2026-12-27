@@ -767,9 +767,6 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setFloatingIslandOffsetYDp(offsetDp)
     }
 
-    fun setIslandOverlayEnabled(enabled: Boolean) = launchSettingsAction("update island overlay setting") {
-        settingsPreferences.setIslandOverlayEnabled(enabled)
-    }
 
     fun resetFloatingIslandCustomization() = launchSettingsAction("reset floating island customization") {
         settingsPreferences.resetFloatingIslandCustomization()

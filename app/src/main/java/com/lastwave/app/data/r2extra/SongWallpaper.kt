@@ -16,6 +16,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Song wallpaper: while music plays, the playing song's cover (blurred and
@@ -29,42 +31,71 @@ import kotlinx.coroutines.launch
  *  - tracks without artwork keep the previous wallpaper;
  *  - every failure is swallowed - wallpaper is decoration, never a crash.
  *
- * Restore: the previous wallpaper is saved before the first change when
- * Android lets the app read it. When it cannot be read (common on newer
- * Android), turning the toggle off or stopping playback clears back to the
- * system default wallpaper instead - the settings text says so plainly.
- * Music off gives the old wallpaper back: stop/dismiss/service teardown
- * restores immediately, pause restores after a short grace so a brief
- * pause or track skip does not flicker the wallpaper. "Wallpaper is ours"
- * is persisted, so even if the process dies mid-song the next stop can
- * still restore - and the saved original is never overwritten by a song
- * wallpaper.
+ * Restore: the user's home and lock wallpapers are saved separately to
+ * private storage when the toggle turns on (before any change), guarded
+ * by wallpaper id so a song wallpaper can never overwrite the saved
+ * original, and the saved copy is kept after restore. Apply/restore are
+ * serialized on a mutex. Music off gives the old wallpaper back:
+ * stop/dismiss/service teardown restores immediately, pause after a
+ * short grace. Only when Android will not share the original at all
+ * does restore fall back to the system default, and the settings text
+ * says so plainly instead of claiming a restore.
  */
 object SongWallpaper {
     private const val PREFS = "r2_extras"
     private const val KEY_ENABLED = "song_wallpaper_enabled"
-    private const val KEY_SAVED_ORIGINAL = "song_wallpaper_saved_original"
     private const val KEY_WALLPAPER_OURS = "song_wallpaper_is_ours"
+    private const val KEY_ORIGINAL_ID = "song_wallpaper_original_id"
+    private const val KEY_OUR_ID = "song_wallpaper_our_id"
+    private const val KEY_ORIGINAL_UNREADABLE = "song_wallpaper_original_unreadable"
+    private const val KEY_LOCK_UNREADABLE = "song_wallpaper_lock_unreadable"
+    private const val KEY_LOCK_SAME_AS_HOME = "song_wallpaper_lock_same_as_home"
     private const val PAUSE_RESTORE_GRACE_MS = 10_000L
     private const val ORIGINAL_FILE = "wallpaper_original.jpg"
     private const val ORIGINAL_LOCK_FILE = "wallpaper_original_lock.jpg"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Apply and restore are serialized: the old code restored on a fresh
+    // coroutine while a new song could apply in parallel, and restore then
+    // deleted the saved original out from under the playing song - the
+    // next stop had nothing left and cleared to the system default.
+    private val mutex = Mutex()
     private var applyJob: Job? = null
     private var restoreJob: Job? = null
 
     @Volatile private var lastAppliedTrackKey: String? = null
 
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
     fun isEnabled(context: Context): Boolean =
-        context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_ENABLED, false)
+        prefs(context).getBoolean(KEY_ENABLED, false)
+
+    /**
+     * True only when Android would not share the user's original wallpaper
+     * and no saved copy exists, so restore can only return to the system
+     * default. The settings text must say so instead of promising restore.
+     */
+    fun originalUnreadable(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_ORIGINAL_UNREADABLE, false) &&
+            !File(context.applicationContext.filesDir, ORIGINAL_FILE).exists()
 
     fun setEnabled(context: Context, enabled: Boolean) {
-        context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_ENABLED, enabled).apply()
-        if (!enabled) {
+        prefs(context).edit().putBoolean(KEY_ENABLED, enabled).apply()
+        if (enabled) {
+            // Save the user's own wallpaper NOW, while it is definitely
+            // still theirs - not at first song apply.
+            val appContext = context.applicationContext
+            scope.launch {
+                mutex.withLock {
+                    runCatching {
+                        WallpaperManager.getInstance(appContext)?.let { wm ->
+                            saveOriginalIfNeeded(appContext, wm)
+                        }
+                    }.onFailure { android.util.Log.w("SongWallpaper", "Save original failed", it) }
+                }
+            }
+        } else {
             lastAppliedTrackKey = null
             applyJob?.cancel()
             restoreJob?.cancel()
@@ -78,8 +109,6 @@ object SongWallpaper {
      */
     fun onArtwork(context: Context, trackKey: String, artwork: Bitmap?, isPlaying: Boolean) {
         if (!isPlaying) {
-            // Paused (or notification dismissed into pause): music is off,
-            // so the user's own wallpaper comes back after a short grace.
             onPlaybackPaused(context)
             return
         }
@@ -96,16 +125,17 @@ object SongWallpaper {
         applyJob = scope.launch {
             // Debounce rapid skips: only the song that settles gets applied.
             delay(600L)
-            runCatching { applyWallpaper(appContext, source) }
-                .onFailure { android.util.Log.w("SongWallpaper", "Apply failed", it) }
+            mutex.withLock {
+                runCatching { applyWallpaper(appContext, source) }
+                    .onFailure { android.util.Log.w("SongWallpaper", "Apply failed", it) }
+            }
             source.recycle()
         }
     }
 
     /**
      * Paused: restore after a grace period. Resuming inside the grace
-     * cancels it (onArtwork), so brief pauses never flicker. A pending
-     * apply is dropped - a paused song must not set the wallpaper.
+     * cancels it (onArtwork), so brief pauses never flicker.
      */
     fun onPlaybackPaused(context: Context) {
         applyJob?.cancel()
@@ -115,7 +145,7 @@ object SongWallpaper {
         restoreJob = scope.launch {
             delay(PAUSE_RESTORE_GRACE_MS)
             lastAppliedTrackKey = null
-            restore(appContext)
+            restoreNow(appContext)
         }
     }
 
@@ -131,26 +161,18 @@ object SongWallpaper {
     fun onServiceDestroyed(context: Context) = onPlaybackStopped(context)
 
     private fun isWallpaperOurs(context: Context): Boolean =
-        context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean(KEY_WALLPAPER_OURS, false)
-
-    private fun setWallpaperOurs(context: Context, ours: Boolean) {
-        context.applicationContext
-            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit().putBoolean(KEY_WALLPAPER_OURS, ours).apply()
-    }
+        prefs(context).getBoolean(KEY_WALLPAPER_OURS, false)
 
     private fun applyWallpaper(context: Context, artwork: Bitmap) {
         val wm = WallpaperManager.getInstance(context) ?: return
-        saveOriginalOnce(context, wm)
+        // Guard: never overwrite the saved original while a song wallpaper
+        // is up, and never re-save our own cover as the "original".
+        saveOriginalIfNeeded(context, wm)
 
         val metrics = context.resources.displayMetrics
         val screenW = metrics.widthPixels.coerceIn(360, 1440)
         val screenH = metrics.heightPixels.coerceIn(640, 3200)
 
-        // Blur on a small copy, then stretch-crop to the screen: the blur
-        // hides the upscale completely and keeps this fast on any phone.
         val smallW = 270
         val smallH = (smallW.toLong() * screenH / screenW).toInt().coerceIn(270, 720)
         val cropped = centerCrop(artwork, smallW, smallH)
@@ -166,55 +188,110 @@ object SongWallpaper {
             Paint(Paint.FILTER_BITMAP_FLAG),
         )
         blurred.recycle()
-        // Slight darken so white icon labels stay readable on bright covers.
         canvas.drawColor(Color.argb(64, 0, 0, 0))
 
         wm.setBitmap(output, null, true, WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK)
         output.recycle()
-        setWallpaperOurs(context, true)
+        prefs(context).edit()
+            .putBoolean(KEY_WALLPAPER_OURS, true)
+            .putInt(KEY_OUR_ID, runCatching { wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1))
+            .apply()
     }
 
-    private fun saveOriginalOnce(context: Context, wm: WallpaperManager) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // Never save over the original while a song wallpaper is up: what
-        // Android would hand back then is our own blurred cover.
-        if (prefs.getBoolean(KEY_WALLPAPER_OURS, false)) return
-        if (prefs.getBoolean(KEY_SAVED_ORIGINAL, false)) return
-        // Mark first: even when Android refuses to share the current
-        // wallpaper, we must not retry (and re-save our own) every track.
-        prefs.edit().putBoolean(KEY_SAVED_ORIGINAL, true).apply()
-        runCatching {
-            val drawable = wm.drawable ?: return
-            val bitmap = drawable.toBitmap()
-            File(context.filesDir, ORIGINAL_FILE).outputStream().use { out ->
-                bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
-            }
-            // Lock-screen original, when Android shares it (separate file:
-            // home and lock wallpapers are often different pictures).
-            runCatching {
-                wm.getWallpaperFile(WallpaperManager.FLAG_LOCK)?.use { pfd ->
-                    val lockBitmap = BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)
-                    if (lockBitmap != null) {
-                        File(context.filesDir, ORIGINAL_LOCK_FILE).outputStream().use { out ->
-                            lockBitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)
-                        }
-                        lockBitmap.recycle()
-                    }
-                }
-            }
-        }.onFailure {
-            android.util.Log.w("SongWallpaper", "Original wallpaper not readable", it)
+    /**
+     * Persist the user's home + lock wallpapers separately, before the
+     * first change. Re-saves only when the current wallpaper is neither
+     * the saved original nor our own song wallpaper (the user changed it
+     * themselves in between). A failed read never destroys an existing
+     * saved copy and never marks the original "saved".
+     */
+    private fun saveOriginalIfNeeded(context: Context, wm: WallpaperManager) {
+        if (isWallpaperOurs(context)) return
+        val store = prefs(context)
+        val currentId = runCatching { wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(-1)
+        val savedFile = File(context.filesDir, ORIGINAL_FILE)
+        if (savedFile.exists()) {
+            if (currentId == store.getInt(KEY_ORIGINAL_ID, -2)) return
+            if (currentId != -1 && currentId == store.getInt(KEY_OUR_ID, -2)) return
         }
+        // Live wallpaper: there is no bitmap to save or restore.
+        if (runCatching { wm.wallpaperInfo }.getOrNull() != null) {
+            if (!savedFile.exists()) {
+                store.edit().putBoolean(KEY_ORIGINAL_UNREADABLE, true).apply()
+            }
+            return
+        }
+        val home = readWallpaperBitmap(wm, WallpaperManager.FLAG_SYSTEM)
+        if (home == null) {
+            // Android would not share it. Keep any existing saved copy;
+            // record unreadable so the UI stays honest.
+            if (!savedFile.exists()) {
+                store.edit().putBoolean(KEY_ORIGINAL_UNREADABLE, true).apply()
+            }
+            return
+        }
+        val tmp = File(context.filesDir, "$ORIGINAL_FILE.tmp")
+        tmp.outputStream().use { out -> home.compress(Bitmap.CompressFormat.JPEG, 88, out) }
+        home.recycle()
+        if (!tmp.renameTo(savedFile)) {
+            tmp.copyTo(savedFile, overwrite = true)
+            tmp.delete()
+        }
+
+        val lockId = runCatching { wm.getWallpaperId(WallpaperManager.FLAG_LOCK) }.getOrDefault(-1)
+        val lockSameAsHome = lockId == currentId
+        var lockUnreadable = false
+        if (!lockSameAsHome) {
+            val lock = readWallpaperBitmap(wm, WallpaperManager.FLAG_LOCK)
+            if (lock != null) {
+                val lockTmp = File(context.filesDir, "$ORIGINAL_LOCK_FILE.tmp")
+                lockTmp.outputStream().use { out -> lock.compress(Bitmap.CompressFormat.JPEG, 88, out) }
+                lock.recycle()
+                val lockFile = File(context.filesDir, ORIGINAL_LOCK_FILE)
+                if (!lockTmp.renameTo(lockFile)) {
+                    lockTmp.copyTo(lockFile, overwrite = true)
+                    lockTmp.delete()
+                }
+            } else {
+                lockUnreadable = !File(context.filesDir, ORIGINAL_LOCK_FILE).exists()
+            }
+        }
+        store.edit()
+            .putInt(KEY_ORIGINAL_ID, currentId)
+            .putBoolean(KEY_ORIGINAL_UNREADABLE, false)
+            .putBoolean(KEY_LOCK_SAME_AS_HOME, lockSameAsHome)
+            .putBoolean(KEY_LOCK_UNREADABLE, lockUnreadable)
+            .apply()
+    }
+
+    /** Actual wallpaper file first; the drawable can be the system default
+     *  when Android withholds the real one, so it is only a fallback. */
+    private fun readWallpaperBitmap(wm: WallpaperManager, which: Int): Bitmap? {
+        runCatching {
+            wm.getWallpaperFile(which)?.use { pfd ->
+                BitmapFactory.decodeFileDescriptor(pfd.fileDescriptor)?.let { return it }
+            }
+        }
+        if (which != WallpaperManager.FLAG_SYSTEM) return null
+        return runCatching { wm.drawable?.toBitmap() }.getOrNull()
     }
 
     private fun restore(context: Context) {
         if (!isWallpaperOurs(context)) return
-        setWallpaperOurs(context, false)
         val appContext = context.applicationContext
-        scope.launch {
+        restoreJob = scope.launch { restoreNow(appContext) }
+    }
+
+    /** Caller holds no lock; this takes [mutex] so it can never interleave
+     *  with an apply. The saved original is KEPT after restore - deleting
+     *  it was the bug that left later stops with only the system default. */
+    private suspend fun restoreNow(context: Context) {
+        mutex.withLock {
+            if (!isWallpaperOurs(context)) return
             runCatching {
-                val wm = WallpaperManager.getInstance(appContext) ?: return@launch
-                val saved = File(appContext.filesDir, ORIGINAL_FILE)
+                val wm = WallpaperManager.getInstance(context) ?: return@withLock
+                val store = prefs(context)
+                val saved = File(context.filesDir, ORIGINAL_FILE)
                 val bitmap = if (saved.exists()) {
                     BitmapFactory.decodeFile(saved.absolutePath)
                 } else {
@@ -222,27 +299,37 @@ object SongWallpaper {
                 }
                 if (bitmap != null) {
                     wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_SYSTEM)
-                    bitmap.recycle()
+                    // Record the restored wallpaper's new id so the next
+                    // save-check recognises it as the same original and
+                    // does not re-save (or worse, save a song cover).
+                    store.edit()
+                        .putInt(
+                            KEY_ORIGINAL_ID,
+                            runCatching { wm.getWallpaperId(WallpaperManager.FLAG_SYSTEM) }
+                                .getOrDefault(-1),
+                        )
+                        .apply()
                 } else {
-                    // Original could not be read earlier; back to default.
+                    // Original was unreadable: system default is the only
+                    // fallback, and the settings text says so plainly.
                     wm.clear(WallpaperManager.FLAG_SYSTEM)
                 }
-                val lockSaved = File(appContext.filesDir, ORIGINAL_LOCK_FILE)
+                val lockSaved = File(context.filesDir, ORIGINAL_LOCK_FILE)
                 val lockBitmap = if (lockSaved.exists()) {
                     BitmapFactory.decodeFile(lockSaved.absolutePath)
                 } else {
                     null
                 }
-                if (lockBitmap != null) {
-                    wm.setBitmap(lockBitmap, null, true, WallpaperManager.FLAG_LOCK)
-                    lockBitmap.recycle()
-                } else {
-                    wm.clear(WallpaperManager.FLAG_LOCK)
+                when {
+                    lockBitmap != null ->
+                        wm.setBitmap(lockBitmap, null, true, WallpaperManager.FLAG_LOCK)
+                    store.getBoolean(KEY_LOCK_SAME_AS_HOME, false) && bitmap != null ->
+                        wm.setBitmap(bitmap, null, true, WallpaperManager.FLAG_LOCK)
+                    else -> wm.clear(WallpaperManager.FLAG_LOCK)
                 }
-                lockSaved.delete()
-                appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                    .edit().remove(KEY_SAVED_ORIGINAL).apply()
-                saved.delete()
+                lockBitmap?.recycle()
+                bitmap?.recycle()
+                store.edit().putBoolean(KEY_WALLPAPER_OURS, false).apply()
             }.onFailure {
                 android.util.Log.w("SongWallpaper", "Restore failed", it)
             }

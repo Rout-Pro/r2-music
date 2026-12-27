@@ -186,14 +186,6 @@
     <string name="settings_floating_island_sub">Music controller pill at the top of every screen</string>
     <string name="settings_island_customize">Floating Island</string>
     <string name="settings_island_preview">Preview</string>
-    <string name="settings_island_overlay">Show over other apps</string>
-    <string name="settings_island_overlay_on">Island stays at the top while music plays in the background</string>
-    <string name="settings_island_overlay_off">Island only shows inside R2 Music</string>
-    <string name="settings_island_overlay_no_permission">Needs the display-over-other-apps permission below</string>
-    <string name="settings_island_overlay_permission">Allow display over other apps</string>
-    <string name="settings_island_overlay_permission_sub">Opens system settings for R2 Music</string>
-    <string name="settings_island_overlay_permission_granted">Display over other apps allowed</string>
-    <string name="settings_island_overlay_permission_granted_sub">Tap to change it in system settings</string>
     <string name="settings_island_size">Island size</string>
     <string name="settings_island_position_x">Position left / right</string>
     <string name="settings_island_position_left">%1$d dp left</string>

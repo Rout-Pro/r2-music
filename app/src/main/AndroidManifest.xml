@@ -21,10 +21,6 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Floating island overlay (opt-in in Settings): draw the island over
-         other apps while music plays in the background. The user grants this
-         in system settings; without the grant the overlay simply never shows. -->
-    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Smart alarm: wake-up playback at an exact time (user grants in Settings). -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Song wallpaper (opt-in): blurred cover art as home wallpaper. -->

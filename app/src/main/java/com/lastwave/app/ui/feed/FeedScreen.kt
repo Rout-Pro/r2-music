@@ -1195,7 +1195,7 @@ fun FeedScreen(
                                                 }
                                             } else FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(discoveryTracks) { index, track ->
+                                                    itemsIndexed(discoveryTracks, contentType = { _, _ -> "feed_shelf_card" }) { index, track ->
                                                         val playable = track.toPlayableTrack()
                                                         FeedMediaCard(
                                                             title = track.name,
@@ -1322,7 +1322,7 @@ fun FeedScreen(
                                                 )
                                                 FeedMediaRow(
                                                     content = {
-                                                        itemsIndexed(section.items) { index, track ->
+                                                        itemsIndexed(section.items, contentType = { _, _ -> "feed_shelf_card" }) { index, track ->
                                                             FeedMediaCard(
                                                                 title = track.title,
                                                                 subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1363,7 +1363,7 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.freshFinds) { index, track ->
+                                                    itemsIndexed(state.feedData.freshFinds, contentType = { _, _ -> "feed_shelf_card" }) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.title,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1404,7 +1404,7 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.jumpBackIn) { index, track ->
+                                                    itemsIndexed(state.feedData.jumpBackIn, contentType = { _, _ -> "feed_shelf_card" }) { index, track ->
                                                         RecentTrackCard(
                                                             track = track,
                                                             onClick = { viewModel.playRecentQueue(state.feedData.jumpBackIn, index) },
@@ -1496,7 +1496,7 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(individualTopArtists) { index, artist ->
+                                                itemsIndexed(individualTopArtists, contentType = { _, _ -> "feed_shelf_card" }) { index, artist ->
                                                     ArtistAvatarCard(
                                                         artist = artist,
                                                         isTop = index < 3,
@@ -1525,7 +1525,7 @@ fun FeedScreen(
                                             )
                                             FeedMediaRow(
                                                 content = {
-                                                    itemsIndexed(state.feedData.heavyRotation) { index, track ->
+                                                    itemsIndexed(state.feedData.heavyRotation, contentType = { _, _ -> "feed_shelf_card" }) { index, track ->
                                                         FeedMediaCard(
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
@@ -1601,7 +1601,7 @@ fun FeedScreen(
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 modifier = Modifier.padding(top = 12.dp),
                                             ) {
-                                                itemsIndexed(state.feedData.charts.take(15)) { index, track ->
+                                                itemsIndexed(state.feedData.charts.take(15), contentType = { _, _ -> "feed_shelf_card" }) { index, track ->
                                                     ChartTrackCard(
                                                         rank = index + 1,
                                                         track = track,

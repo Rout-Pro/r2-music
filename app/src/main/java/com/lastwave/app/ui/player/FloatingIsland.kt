@@ -171,16 +171,11 @@ fun BoxScope.FloatingIsland(
     onSeek: (Long) -> Unit,
     onToggleLike: () -> Unit,
     onCycleRepeat: () -> Unit,
-    /** Overlay window sizing hook; the in-app island leaves this unset. */
-    onExpandedChange: (Boolean) -> Unit = {},
-    /** The overlay window moves itself to the camera; in-app shifts inside. */
-    applyCameraHorizontalShift: Boolean = true,
     /** Synced lyrics for the expanded card line; null hides it. */
     lyricsState: LyricsUiState? = null,
     trackKey: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    LaunchedEffect(expanded) { onExpandedChange(expanded) }
     // A track change keeps the island as-is; losing the track unmounts it
     // in PlayerHost, which also resets this state for the next track.
     BackHandler(enabled = expanded) { expanded = false }
@@ -232,7 +227,7 @@ fun BoxScope.FloatingIsland(
                         ) {
                             if (fft == null || fft.size < 18) return
                             val now = SystemClock.elapsedRealtime()
-                            if (now - lastUpdateMs < 33L) return
+                            if (now - lastUpdateMs < 50L) return
                             lastUpdateMs = now
                             var bass = 0f
                             for (i in 1..8) {
@@ -264,11 +259,20 @@ fun BoxScope.FloatingIsland(
     LaunchedEffect(resumed, isPlaying) {
         if (!resumed) return@LaunchedEffect
         var lastNanos = 0L
+        var pausedAccumSec = 0f
         while (isActive) {
             withFrameNanos { frameNanos ->
-                val dt = if (lastNanos == 0L) 0.016f
+                val rawDt = if (lastNanos == 0L) 0.016f
                 else min(0.05f, (frameNanos - lastNanos) / 1_000_000_000f)
                 lastNanos = frameNanos
+                // Paused, the colour flow only drifts gently: updating at
+                // ~20 fps instead of every vsync keeps the pill alive
+                // without redrawing its canvas 60-120x a second.
+                if (!isPlaying) {
+                    pausedAccumSec += rawDt
+                    if (pausedAccumSec < 0.05f) return@withFrameNanos
+                }
+                val dt = if (isPlaying) rawDt else pausedAccumSec.also { pausedAccumSec = 0f }
                 val nowSec = frameNanos / 1_000_000_000f
                 flow.nowSec = nowSec
 
@@ -435,7 +439,7 @@ fun BoxScope.FloatingIsland(
             .zIndex(200f)
             .padding(top = topOffset)
             .offset(
-                x = ((if (applyCameraHorizontalShift) cameraShiftDp else 0f) +
+                x = (cameraShiftDp +
                     islandOffsetXDp).dp,
                 y = islandOffsetYDp.dp,
             )

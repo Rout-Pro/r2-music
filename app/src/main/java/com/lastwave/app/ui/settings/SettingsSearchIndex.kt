@@ -1872,6 +1872,104 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "r2extras.hires",
+                    title = "Hi-Res audio mode",
+                    subtitle = "Best available stream quality, up to 24-bit/192 kHz",
+                    keywords = listOf("hi-res", "hires", "hi res audio", "best quality", "24 bit", "192", "lossless streaming", "sabse achhi quality", "premium audio"),
+                    icon = Icons.Rounded.HighQuality,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.ai_dj",
+                    title = "AI DJ mood mix",
+                    subtitle = "Pick a mood, a queue mixes in with your top artists",
+                    keywords = listOf("ai dj", "dj", "mood mix", "mood", "chill", "party mix", "romantic mix", "sad songs", "workout mix", "focus", "gaane lagao mood ke"),
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.glass_themes",
+                    title = "Premium glass themes",
+                    subtitle = "Crystal, Gold or Obsidian accent over White/Dark/Auto",
+                    keywords = listOf("glass theme", "crystal", "gold theme", "obsidian", "premium theme", "theme rang", "accent", "sona theme"),
+                    icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.head_tracking",
+                    title = "Spatial head-tracking effect",
+                    subtitle = "Sound stage stays anchored as you turn the phone",
+                    keywords = listOf("head tracking", "spatial", "3d audio", "8d", "16d", "surround", "sar ghumao", "head track"),
+                    icon = Icons.Rounded.SurroundSound,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.smart_eq",
+                    title = "Smart EQ auto",
+                    subtitle = "Profile switches by output: speaker, earbuds, USB DAC",
+                    keywords = listOf("smart eq", "auto eq", "equalizer auto", "earbuds eq", "speaker eq", "dac", "output device", "khud badle eq"),
+                    icon = Icons.Rounded.Tune,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.music_video",
+                    title = "Music video mode",
+                    subtitle = "Play the official video in the player when one exists",
+                    keywords = listOf("music video", "video mode", "video chalao", "official video", "gaana video"),
+                    icon = Icons.Rounded.SmartDisplay,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.wrapped",
+                    title = "Wrapped stats card",
+                    subtitle = "Your listening stats as a shareable card",
+                    keywords = listOf("wrapped", "stats card", "listening stats", "mera saal", "top songs", "share stats"),
+                    icon = Icons.Rounded.BarChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "r2extras.share",
                     title = "Share R2 Music",
                     subtitle = "Send the APK file itself, or the permanent download link",
@@ -1887,9 +1985,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.concert",
-                    title = "Concert mode",
+                    title = "Concert mode Pro",
                     subtitle = "Full-screen colour stage that pulses with the song",
-                    keywords = listOf("concert", "concert mode", "colour stage", "rang", "visual", "stage", "party screen"),
+                    keywords = listOf("concert", "concert mode", "concert pro", "strobe", "colour stage", "rang", "visual", "stage", "party screen"),
                     icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1929,9 +2027,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.download_quality",
-                    title = "Download quality (128 / 320 kbps)",
-                    subtitle = "Choose quality for new downloads",
-                    keywords = listOf("download quality", "128", "320", "kbps", "quality", "data saver", "download size"),
+                    title = "Download quality + lossless download",
+                    subtitle = "Best source file for new downloads, honestly labelled",
+                    keywords = listOf("download quality", "lossless download", "lossless", "128", "320", "kbps", "quality", "data saver", "download size", "best quality download"),
                     icon = Icons.Rounded.CloudDownload,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1943,8 +2041,8 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.lyrics_translate",
-                    title = "Lyrics translate",
-                    subtitle = "Translate lyrics to Hindi or English",
+                    title = "Live lyrics translation",
+                    subtitle = "Translated lines live in the player lyrics (Hindi/English)",
                     keywords = listOf("lyrics translate", "translate", "hindi lyrics", "english lyrics", "bol badlo", "anuvad", "translation"),
                     icon = Icons.Rounded.Translate,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

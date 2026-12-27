@@ -741,6 +741,9 @@ private fun RootNavHost(
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }, backgroundColor = predictiveBackBg(navController), cardBackgroundColor = MaterialTheme.colorScheme.background) {
                 com.lastwave.app.ui.r2extra.R2ExtrasScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenWrapped = {
+                        navController.navigate(Screen.Wrapped.route) { launchSingleTop = true }
+                    },
                 )
             }
         }

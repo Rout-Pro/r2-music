@@ -162,7 +162,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Inject lateinit var trackLikeController: TrackLikeController
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
     @Inject lateinit var networkMonitor: com.lastwave.app.data.network.NetworkMonitor
-    internal val islandOverlay by lazy { IslandOverlayController(this) }
     @Inject lateinit var jamPlaybackSync: com.lastwave.app.playback.jam.JamPlaybackSync
 
     // SupervisorJob stops sibling failure propagation; the handler below
@@ -314,9 +313,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 nm?.deleteNotificationChannel("r2_island_live")
             }
         }
-        // Floating island over other apps while playing in the background
-        // (opt-in + system overlay grant; see IslandOverlayController).
-        islandOverlay.start()
         runCatching {
             val session = MediaSessionCompat(this, "LastWavePlayer").apply {
                 setFlags(
@@ -1015,7 +1011,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
-        islandOverlay.stop()
         MediaControlDiagnostics.event("service-destroyed owner=$notificationOwnerId sid=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         // App closed / service torn down: song wallpaper must not outlive
         // the music - give the user's own wallpaper back immediately.

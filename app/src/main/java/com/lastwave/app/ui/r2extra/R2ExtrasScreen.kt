@@ -76,6 +76,7 @@ import java.util.Locale
 @Composable
 fun R2ExtrasScreen(
     onBack: () -> Unit,
+    onOpenWrapped: () -> Unit = {},
     viewModel: R2ExtrasViewModel = hiltViewModel(),
 ) {
     var showConcert by remember { mutableStateOf(false) }
@@ -98,7 +99,7 @@ fun R2ExtrasScreen(
     Column(Modifier.fillMaxSize()) {
         ExpressiveHeader(
             title = "R2 Extras",
-            subtitle = "Share, concert, alarm, locks and more",
+            subtitle = "Premium, share, concert, alarm, locks and more",
             onBack = onBack,
         )
         LazyColumn(
@@ -106,6 +107,20 @@ fun R2ExtrasScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             item { Spacer(Modifier.height(2.dp)) }
+
+            item { HiResAudioCard(viewModel) }
+
+            item { AiDjMoodMixCard(viewModel) }
+
+            item { GlassThemeCard(viewModel) }
+
+            item { HeadTrackingSpatialCard(viewModel) }
+
+            item { SmartEqAutoCard(viewModel) }
+
+            item { MusicVideoModeCard(viewModel) }
+
+            item { WrappedStatsCard(onOpenWrapped) }
 
             item {
                 ExtrasCard(
@@ -124,14 +139,14 @@ fun R2ExtrasScreen(
             item {
                 ExtrasCard(
                     icon = Icons.Rounded.GraphicEq,
-                    title = "Concert mode",
-                    subtitle = "Full-screen colour stage that pulses with the song",
+                    title = "Concert mode Pro",
+                    subtitle = "Full-screen colour stage, intensity + strobe, pulses with the song",
                 ) {
                     Button(
                         onClick = { showConcert = true },
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Open concert mode") }
+                    ) { Text("Open Concert mode Pro") }
                 }
             }
 
@@ -283,11 +298,18 @@ private fun SongWallpaperCard() {
         Spacer(Modifier.height(8.dp))
         Text(
             "While a song plays, its cover (blurred and slightly darkened) " +
-                "becomes the home wallpaper and changes with each track. " +
-                "Pausing or stopping the music (or turning this off) restores " +
-                "your previous " +
-                "wallpaper when Android allows reading it; otherwise it returns " +
-                "to the system default wallpaper.",
+                "becomes the home and lock wallpaper and changes with each track. " +
+                "Your own wallpaper is saved first, and pausing or stopping " +
+                "the music (or turning this off) restores exactly that saved " +
+                "wallpaper. " +
+                if (com.lastwave.app.data.r2extra.SongWallpaper.originalUnreadable(context)) {
+                    "Note: Android is not sharing your current wallpaper with " +
+                        "the app, so restore can only return to the system " +
+                        "default wallpaper on this phone."
+                } else {
+                    "If Android ever blocks reading your wallpaper, restore " +
+                        "falls back to the system default and this note will say so."
+                },
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -537,8 +559,8 @@ private fun DownloadQualityCard(viewModel: R2ExtrasViewModel) {
     var kbps by remember { mutableStateOf(R2ExtrasStore.downloadKbps(context)) }
     ExtrasCard(
         icon = Icons.Rounded.Download,
-        title = "Download quality",
-        subtitle = "Applies to new downloads",
+        title = "Download quality + lossless",
+        subtitle = "Applies to new downloads - best source file, honestly labelled",
     ) {
         GlassTabSwitch(
             items = listOf(GlassTabItem("128 kbps"), GlassTabItem("320 kbps")),
@@ -549,6 +571,8 @@ private fun DownloadQualityCard(viewModel: R2ExtrasViewModel) {
             },
             modifier = Modifier.fillMaxWidth(),
         )
+        Spacer(Modifier.height(12.dp))
+        LosslessDownloadNote(viewModel)
         Spacer(Modifier.height(8.dp))
         Text(
             if (kbps >= 320) {
@@ -572,8 +596,8 @@ private fun LyricsTranslateCard(viewModel: R2ExtrasViewModel) {
     val language by viewModel.translationLanguage.collectAsStateWithLifecycle()
     ExtrasCard(
         icon = Icons.Rounded.Translate,
-        title = "Lyrics translation",
-        subtitle = "Language for translated lyrics in the player",
+        title = "Live lyrics translation",
+        subtitle = "Translated lines live in the player lyrics",
     ) {
         GlassTabSwitch(
             items = listOf(
@@ -599,7 +623,7 @@ private fun LyricsTranslateCard(viewModel: R2ExtrasViewModel) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Open a song's lyrics and turn on Translate; lines appear in the " +
+            "Open a song's lyrics and turn on Translate; lines translate live in the " +
                 "language picked here. Songs already in that language stay as they are.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
