@@ -644,29 +644,29 @@ fun PlaylistScreen(
                                         }
                                     },
                                     onExport = {
-                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        if (playlistLocked(context, playlist.id)) onOpenPlaylist(playlist.id)
                                         else viewModel.openExportSheet(playlist.id)
                                     },
                                     onRename = {
-                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        if (playlistLocked(context, playlist.id)) onOpenPlaylist(playlist.id)
                                         else viewModel.requestRename(playlist.id)
                                     },
                                     onEditCover = {
-                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        if (playlistLocked(context, playlist.id)) onOpenPlaylist(playlist.id)
                                         else coverEditorPlaylistId = playlist.id
                                     },
                                     onTogglePin = { viewModel.togglePinned(playlist.id) },
                                     onDownload = {
-                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        if (playlistLocked(context, playlist.id)) onOpenPlaylist(playlist.id)
                                         else viewModel.downloadPlaylist(playlist.id)
                                     },
                                     onDelete = {
-                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        if (playlistLocked(context, playlist.id)) onOpenPlaylist(playlist.id)
                                         else viewModel.requestDelete(playlist.id)
                                     },
                                     onMakeLocal = { viewModel.makeLocal(playlist.id) },
                                     onPlay = {
-                                        if (playlistLocked(playlist.id)) {
+                                        if (playlistLocked(context, playlist.id)) {
                                             onOpenPlaylist(playlist.id)
                                         } else musicPlayer.playQueue(
                                             playlist.tracks.map(GeneratedTrack::toPlayableTrack),
@@ -982,9 +982,7 @@ private fun SavedPlaylist.matchesPlaylistSearch(query: String): Boolean =
         }
 
 /** PIN-locked playlists cannot be played/exported from the list either. */
-@Composable
-private fun playlistLocked(playlistId: Long): Boolean {
-    val context = LocalContext.current
+private fun playlistLocked(context: android.content.Context, playlistId: Long): Boolean {
     return R2ExtrasStore.isPlaylistLocked(context, playlistId) &&
         playlistId !in R2ExtrasStore.sessionUnlocked
 }
