@@ -200,6 +200,7 @@ internal fun ExpressiveGreetingHeader(
     formattedDate: String,
     modifier: Modifier = Modifier,
 ) {
+    // Zen (Preview v10): burgundy eyebrow, ink greeting, quiet subtitle.
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -207,24 +208,32 @@ internal fun ExpressiveGreetingHeader(
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
+            text = if (formattedDate.isNotBlank()) {
+                "YOUR DAILY SOUNDSCAPE · " + formattedDate.uppercase()
+            } else {
+                "YOUR DAILY SOUNDSCAPE"
+            },
+            style = MaterialTheme.typography.labelSmall.copy(
+                letterSpacing = 1.6.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = MaterialTheme.colorScheme.primary,
+        )
+        Text(
             text = greeting,
             style = MaterialTheme.typography.headlineLarge.copy(
                 fontSize = 32.sp,
                 lineHeight = 38.sp,
                 letterSpacing = (-0.5).sp,
+                fontWeight = FontWeight.Bold,
             ),
             color = MaterialTheme.colorScheme.onSurface,
         )
-
-        if (formattedDate.isNotBlank()) {
-            Text(
-                text = formattedDate.uppercase(),
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 1.3.sp,
-                ),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-            )
-        }
+        Text(
+            text = "Curated ink-wash audio tailored to your mood.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -637,6 +646,7 @@ internal fun QuickTileCard(
                     )
                 } else {
                     ArtworkImage(
+            zenKanjiFallback = true,
                         name = tile.title,
                         artist = tile.subtitle ?: "",
                         embeddedUrl = tile.artworkUrl,
@@ -736,6 +746,7 @@ internal fun QuickPicksRows(
                         ) {
                             Box(modifier = Modifier.size(64.dp)) {
                                 ArtworkImage(
+            zenKanjiFallback = true,
                                     name = track.title,
                                     artist = ArtistHelper.primaryArtist(track.artist),
                                     embeddedUrl = track.artworkUrl,
