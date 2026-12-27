@@ -18,6 +18,7 @@ import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
 import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
+import com.lastwave.app.ui.theme.ZenTheme
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -254,58 +255,21 @@ class ThemeRepository @Inject constructor(
             listOf(it.dynamicNowPlayingEnabled, it.useCustomFont, it.appFont, it.useBoldFont)
         },
     ) { prefs: ThemePrefs, dynamic: String?, nowPlaying: ArtworkAccent?, misc: MiscSettings ->
-        val isAmoled = prefs.amoled
         val isGlass = prefs.liquidGlass
-        val isLastWave = prefs.lastWaveTheme
-        val useLegacy = true
-        val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
-        // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
-        // so widgets and the media notification use the same colors as the UI.
-        val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
-        val (baseDark, baseLight) = when {
-            isLastWave -> {
-                val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
-                dark to light
-            }
-            systemDynamic != null -> systemDynamic
-            prefs.accentMode == AccentMode.MONOCHROME -> {
-                val dark = Md3SchemeBuilder.buildMonochromeDarkScheme(isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildMonochromeLightScheme(isGlass)
-                dark to light
-            }
-            prefs.accentMode == AccentMode.DYNAMIC -> {
-                // Wallpaper seed for the data layer. On S+ the real Monet
-                // dynamic scheme is applied in LastWaveTheme (composable);
-                // here we only need a wallpaper-derived fallback so pre-S
-                // and cold-start frames already show the wallpaper accent
-                // instead of the default red or monochrome.
-                val seed = dynamic ?: getSystemWallpaperColorHex() ?: prefs.accentColor
-                val dark = Md3SchemeBuilder.buildDarkScheme(seed, isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLightScheme(seed, isGlass)
-                dark to light
-            }
-            else -> {
-                val dark = Md3SchemeBuilder.buildDarkScheme(prefs.accentColor, isAmoled, isGlass, useLegacy)
-                val light = Md3SchemeBuilder.buildLightScheme(prefs.accentColor, isGlass)
-                dark to light
-            }
-        }
-        // The cover owns the palette while there is one: blended 40% into the
-        // wallpaper theme and muted, every song ended up the same generic tint.
-        val (darkScheme, lightScheme) = if (nowPlayingActive) {
-            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
-        } else {
-            baseDark to baseLight
-        }
+        // Zen (Preview v10) is the only theme: White / Dark / Auto. Stored
+        // accent, AMOLED, dynamic-colour and signature-theme values from
+        // older versions stay in DataStore untouched but no longer drive
+        // the scheme, so upgrading never loses or corrupts a preference.
+        val darkScheme = ZenTheme.Dark
+        val lightScheme = ZenTheme.White
         ThemeUiState(
             darkColorScheme = darkScheme,
             lightColorScheme = lightScheme,
             themeMode = prefs.themeMode,
             colorScheme = darkScheme,
-            amoled = isAmoled,
+            amoled = false,
             mode = prefs.accentMode,
-            accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
+            accentColorHex = "#951E3C",
             useCustomFont = misc.useCustomFont,
             appFont = misc.appFont,
             useBoldFont = misc.useBoldFont,
@@ -315,22 +279,22 @@ class ThemeRepository @Inject constructor(
             hideNavTabs = prefs.hideNavTabs,
             uiHaptics = prefs.uiHaptics,
             predictiveBackGestures = prefs.predictiveBackGestures,
-            isNowPlayingThemed = nowPlayingActive,
-            isLastWaveTheme = isLastWave,
-            useLegacyColors = useLegacy,
+            isNowPlayingThemed = false,
+            isLastWaveTheme = false,
+            useLegacyColors = true,
             appIcon = prefs.appIcon,
         )
     }.stateIn(
         applicationScope,
         SharingStarted.Eagerly,
         ThemeUiState(
-            darkColorScheme = Md3SchemeBuilder.buildDarkScheme("#006B58", false, false, useLegacyColors = true),
-            lightColorScheme = Md3SchemeBuilder.buildLightScheme("#006B58", false),
+            darkColorScheme = ZenTheme.Dark,
+            lightColorScheme = ZenTheme.White,
             themeMode = ThemeMode.SYSTEM,
-            colorScheme = Md3SchemeBuilder.buildDarkScheme("#006B58", false, false, useLegacyColors = true),
+            colorScheme = ZenTheme.Dark,
             amoled = false,
             mode = AccentMode.DYNAMIC,
-            accentColorHex = "#006B58",
+            accentColorHex = "#951E3C",
             useCustomFont = true,
             liquidGlass = false,
             md3NavBar = false,
