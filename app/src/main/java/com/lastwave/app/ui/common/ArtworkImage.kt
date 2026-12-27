@@ -1,7 +1,13 @@
 package com.lastwave.app.ui.common
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,6 +60,9 @@ fun ArtworkImage(
     alignment: Alignment = Alignment.Center,
     transformations: List<Transformation> = emptyList(),
     onAspect: ((Float) -> Unit)? = null,
+    /** Zen kanji tile when no artwork exists. Opt-in per surface so the
+     *  player and mini-player droplet keep their exact current fallback. */
+    zenKanjiFallback: Boolean = false,
     artworkViewModel: ArtworkViewModel = LocalArtworkViewModel.current ?: hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -174,6 +183,27 @@ fun ArtworkImage(
                 alignment = alignment,
                 modifier = Modifier.fillMaxSize(),
             )
+        } else if (zenKanjiFallback) {
+            // Preview v10 fallback tiles: ink-wash gradient + kanji, picked
+            // deterministically from the track so a row never flickers.
+            val tiles = listOf(
+                Triple("音源", Color(0xFF951E3C), Color(0xFF4A1024)),
+                Triple("静寂", Color(0xFF2E8B7A), Color(0xFF14524C)),
+                Triple("星光", Color(0xFF6E5AC8), Color(0xFF2B2A6E)),
+                Triple("音", Color(0xFFE8573E), Color(0xFF7A2415)),
+            )
+            val tile = tiles[((name + artist).hashCode() and Int.MAX_VALUE) % tiles.size]
+            Box(
+                Modifier.fillMaxSize().background(Brush.linearGradient(listOf(tile.second, tile.third))),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    tile.first,
+                    color = Color.White.copy(alpha = if (resolvedUrl == null) 0.55f else 0.92f),
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
         } else {
             Icon(
                 fallbackIcon,
