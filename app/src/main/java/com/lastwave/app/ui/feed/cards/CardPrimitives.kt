@@ -100,6 +100,7 @@ internal fun CardArtwork(
     ) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(cornerRadius))) {
             ArtworkImage(
+            zenKanjiFallback = true,
                 name = title,
                 artist = subtitle,
                 embeddedUrl = artworkUrl,
