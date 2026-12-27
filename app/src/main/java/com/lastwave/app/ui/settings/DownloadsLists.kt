@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -342,7 +344,7 @@ internal fun DownloadedArtistsList(
             ) { index, artist ->
                 Card(
                     shape = groupShape(groupPositionFor(index, artists.size)),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSelectArtist(artist) },
@@ -494,7 +496,7 @@ internal fun DownloadedAlbumsList(
             ) { index, album ->
                 Card(
                     shape = groupShape(groupPositionFor(index, albums.size)),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable { onSelectAlbum(album) },
@@ -622,7 +624,7 @@ internal fun ArtistDetailView(
         item {
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(
@@ -715,7 +717,7 @@ internal fun ArtistDetailView(
                     itemsIndexed(albums, key = { index, album -> "${album.artist}_${album.title}_$index" }, contentType = { _, _ -> "album" }) { _, album ->
                         Card(
                             shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                            colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                             modifier = Modifier
                                 .width(130.dp)
                                 .clickable { onSelectAlbum(album.title) },
@@ -828,7 +830,7 @@ internal fun AlbumDetailView(
         item {
             Card(
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(

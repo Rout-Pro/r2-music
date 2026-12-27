@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -297,7 +301,7 @@ internal fun CrossfadeDurationRow(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -420,7 +424,7 @@ internal fun AutoMixControlsCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -554,7 +558,7 @@ internal fun MusicHapticsControlsCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer
+            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -786,7 +790,7 @@ internal fun UsbBufferDurationDialog(bufferMs: Int, onSave: (Int) -> Unit, onDis
     val step = UsbExclusivePrefs.BUFFER_STEP_MS
     val intervals = (max - min) / step
     val middle = min + (intervals / 2) * step
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_usb_buffer_title)) },
         text = {

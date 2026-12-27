@@ -899,12 +899,25 @@ fun PlayerHost(
                     repeatMode = playbackState.repeatMode,
                     isLiked = viewModel.isLiked(islandTrack, islandLikedKeys),
                     progressState = viewModel.progressState,
+                    islandScale = settings.floatingIslandScale,
+                    islandOffsetXDp = settings.floatingIslandOffsetXDp,
+                    islandOffsetYDp = settings.floatingIslandOffsetYDp,
                     onTogglePlayPause = viewModel.player::togglePlayPause,
                     onPrevious = viewModel.player::previous,
                     onNext = viewModel.player::next,
                     onSeek = viewModel.player::seekTo,
                     onToggleLike = { viewModel.toggleLiked(islandTrack) },
                     onCycleRepeat = viewModel.player::cycleRepeatMode,
+                )
+            }
+
+            // Edge volume gesture over the full player (overlay only;
+            // the player interior layout is untouched).
+            if (expanded && state.current != null && settings.volumeGestureEnabled) {
+                VolumeGestureOverlay(
+                    volume = playbackState.appVolume,
+                    onVolumeChange = viewModel.player::setAppVolume,
+                    modifier = Modifier.zIndex(101f),
                 )
             }
         }

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,9 +45,11 @@ fun LyricsStyleDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+
+        com.lastwave.app.ui.common.EdgeToEdgeDialogWindow()
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth(0.85f)
@@ -85,7 +89,7 @@ fun LyricsStyleDialog(
                         onClick = { onSelectStyle(style) },
                         shape = RoundedCornerShape(16.dp),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f),
+                        else glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.35f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(52.dp),

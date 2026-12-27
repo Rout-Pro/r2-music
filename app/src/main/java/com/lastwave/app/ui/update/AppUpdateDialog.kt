@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.update
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -108,6 +110,7 @@ private fun AppUpdateDialog(
         onDismissRequest = { onClose(skipThisVersion) },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        com.lastwave.app.ui.common.EdgeToEdgeDialogWindow()
         BoxWithConstraints(Modifier.padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
             // Landscape phones or large text: pinned header and actions may not fit, so drop the
             // icon and scroll the whole dialog instead of only the changelog.
@@ -116,7 +119,7 @@ private fun AppUpdateDialog(
             val notesScroll = rememberScrollState()
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
             ) {
                 Column(

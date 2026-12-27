@@ -1,6 +1,9 @@
 package com.lastwave.app.ui.common
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +55,9 @@ import com.lastwave.app.ui.theme.GlassEdge
 import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.colorControls
 
 /** Only the bottom corners are rounded (24dp) for smooth full-bleed top alignment. */
 private val HeaderShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
@@ -90,10 +96,17 @@ fun ExpressiveHeader(
      *  (e.g. Home's chip strip), full width with no side padding. */
     bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
     titleContent: (@Composable () -> Unit)? = null,
+    /**
+     * Floating header (Feed): no glass capsule/bar behind the title and
+     * actions at all — the text and icons float over the scrolling content,
+     * with only a top gradient blur/fade mask behind them so content passing
+     * underneath softens and fades instead of colliding with the text.
+     */
+    floating: Boolean = false,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val liquidGlass = LocalLiquidGlass.current
-    val isGlass = liquidGlass && isLiquidGlassBackdropSupported()
+    val isGlass = !floating && liquidGlass && isLiquidGlassBackdropSupported()
     val isDark = LocalIsDarkTheme.current
     val backgroundColor = MaterialTheme.colorScheme.background
     val isCustomColor = containerColor != Color.Unspecified
@@ -108,14 +121,22 @@ fun ExpressiveHeader(
 
     val effectiveBackdrop = backdrop ?: headerBackdrop
     val useGlass = isGlass && !isCustomColor && effectiveBackdrop != null
+    // Floating fade mask may sample the caller's content backdrop (a sibling
+    // layer, never this header itself). Without one it degrades to a plain
+    // gradient fade in the page colour.
+    val fadeBackdrop = if (floating && liquidGlass && isLiquidGlassBackdropSupported()) backdrop else null
 
     val resolvedContainerColor = when {
+        floating -> Color.Transparent
         isCustomColor -> containerColor
         useGlass -> Color.Transparent
         else -> MaterialTheme.colorScheme.surfaceContainer
     }
 
     Box(modifier.fillMaxWidth().zIndex(1f)) {
+        if (floating) {
+            FloatingHeaderFadeMask(backdrop = fadeBackdrop, background = backgroundColor)
+        }
         if (useGlass && backdrop == null && headerBackdrop != null) {
             Box(
                 Modifier
@@ -128,10 +149,10 @@ fun ExpressiveHeader(
         }
 
         Surface(
-            shape = if (isTransparent) RectangleShape else HeaderShape,
+            shape = if (isTransparent || floating) RectangleShape else HeaderShape,
             color = resolvedContainerColor,
             tonalElevation = 0.dp,
-            shadowElevation = if (useGlass || isTransparent) 0.dp else 4.dp,
+            shadowElevation = if (useGlass || isTransparent || floating) 0.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
                 // Let the glass side rails paint into the screen, beyond the header bounds.
@@ -235,7 +256,19 @@ fun HeaderActionIcon(
     icon: ImageVector,
     contentDescription: String?,
     onClick: () -> Unit,
+    /** Floating header: bare icon over the content, no tonal/glass circle. */
+    floating: Boolean = false,
 ) {
+    if (floating) {
+        IconButton(onClick = onClick) {
+            Icon(
+                icon,
+                contentDescription = contentDescription,
+                tint = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        return
+    }
     val isGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
     val isDark = LocalIsDarkTheme.current
     FilledTonalIconButton(
@@ -269,4 +302,62 @@ fun HeaderActionButton(
     ) {
         content()
     }
+}
+
+/**
+ * Top gradient blur/fade mask behind a floating header. The blurred copy of
+ * the scrolling content (sampled from the caller's sibling backdrop layer,
+ * so it can never sample itself) is masked with a vertical gradient: full
+ * strength at the very top, gone by the bottom edge, plus a page-colour
+ * gradient over it for text legibility. No capsule, no rim, no lens — this
+ * is a fade, not a glass bar. Without a backdrop it is the gradient alone.
+ */
+@Composable
+private fun androidx.compose.foundation.layout.BoxScope.FloatingHeaderFadeMask(
+    backdrop: Backdrop?,
+    background: Color,
+) {
+    val fadeBrush = Brush.verticalGradient(
+        0f to Color.Black,
+        0.55f to Color.Black.copy(alpha = 0.55f),
+        1f to Color.Transparent,
+    )
+    Box(
+        Modifier
+            .matchParentSize()
+            .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+            .drawWithContent {
+                drawContent()
+                drawRect(brush = fadeBrush, blendMode = BlendMode.DstIn)
+            }
+            .then(
+                if (backdrop != null) {
+                    Modifier.drawBackdrop(
+                        backdrop = backdrop,
+                        shape = { RoundedCornerShape(0.dp) },
+                        effects = {
+                            colorControls(brightness = 0.02f, contrast = 1f, saturation = 1.25f)
+                            blur(18.dp.toPx())
+                        },
+                        onDrawSurface = {
+                            drawRect(
+                                brush = Brush.verticalGradient(
+                                    0f to background.copy(alpha = 0.72f),
+                                    0.6f to background.copy(alpha = 0.38f),
+                                    1f to background.copy(alpha = 0f),
+                                ),
+                            )
+                        },
+                    )
+                } else {
+                    Modifier.background(
+                        Brush.verticalGradient(
+                            0f to background.copy(alpha = 0.94f),
+                            0.6f to background.copy(alpha = 0.55f),
+                            1f to background.copy(alpha = 0f),
+                        ),
+                    )
+                },
+            ),
+    )
 }

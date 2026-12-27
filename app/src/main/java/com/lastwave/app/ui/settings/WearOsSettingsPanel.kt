@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -41,7 +43,7 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
         )
     }
     if (editing) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { editing = false },
             title = { Text("Watch playlists") },
             text = {

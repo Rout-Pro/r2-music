@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.settings.autoeq
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -520,7 +526,7 @@ private fun TargetCard(state: AutoEqState, viewModel: AutoEqViewModel) {
                 Text(currentName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(Icons.Rounded.ExpandMore, contentDescription = null)
             }
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            GlassDropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.autoeq_target_default)) },
                     onClick = {
@@ -950,7 +956,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
     val indexState by viewModel.indexState.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { viewModel.loadIndex() }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
             Text(stringResource(R.string.autoeq_search_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
@@ -1044,7 +1050,7 @@ private fun ImportPeqDialog(
         }
     }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.autoeq_import_title)) },
         text = {

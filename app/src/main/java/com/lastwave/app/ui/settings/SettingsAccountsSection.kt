@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -276,7 +280,7 @@ internal fun YouTubeAccountRow(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -343,7 +347,7 @@ internal fun SpotifyAccountRow(
         onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -441,7 +445,7 @@ internal fun LastFmIntegrationCard(
     Card(
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -630,7 +634,7 @@ internal fun LastFmIntegrationCard(
     }
 
     if (showDisconnectConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showDisconnectConfirm = false },
             title = { Text(stringResource(R.string.set_lfm_disc_title)) },
             text = { Text(stringResource(R.string.set_lfm_disc_text)) },

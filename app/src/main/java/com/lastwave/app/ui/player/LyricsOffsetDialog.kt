@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,7 +40,7 @@ fun LyricsOffsetDialog(
     onDismiss: () -> Unit,
 ) {
     var draftMs by remember(currentMs) { mutableLongStateOf(currentMs) }
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.ly_offset_title)) },
         text = {

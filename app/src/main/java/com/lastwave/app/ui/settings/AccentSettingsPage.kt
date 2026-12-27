@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -209,7 +213,7 @@ internal fun AccentSettingsPage(
     }
 
     if (showSaveDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showSaveDialog = false },
             title = { Text("Save color preset") },
             text = {
@@ -244,7 +248,7 @@ private fun AccentShowcasePreview(color: Color) {
     val animatedColor by animateColorAsState(color, animationSpec = tween(180), label = "accentPreview")
     Card(
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
@@ -379,7 +383,7 @@ private fun SavedAccentPresetRow(
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainer)),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onApply).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),

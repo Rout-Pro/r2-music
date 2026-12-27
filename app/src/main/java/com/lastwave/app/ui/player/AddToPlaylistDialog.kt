@@ -2,6 +2,10 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -458,7 +462,7 @@ internal fun AddToPlaylistDialog(
         val duplicatePlaylists = sanitizedPlaylists.filter { it.id in duplicates }
         if (duplicatePlaylists.size == 1) {
             val playlist = duplicatePlaylists.first()
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { duplicateConfirmation = null },
                 title = { Text(stringResource(R.string.add_dup_single_title)) },
                 text = {
@@ -487,7 +491,7 @@ internal fun AddToPlaylistDialog(
         }
 
         val missingCount = selectedPlaylistIds.size - duplicates.size
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { duplicateConfirmation = null },
             title = {
                 Text(stringResource(R.string.add_dup_multi_title, duplicates.size))
@@ -575,7 +579,7 @@ internal fun AddToPlaylistDialog(
         return
     }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -596,7 +600,7 @@ internal fun AddToPlaylistDialog(
         var showCreateDialog by remember { mutableStateOf(false) }
         
         if (showCreateDialog) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { showCreateDialog = false },
                 title = { Text(stringResource(R.string.add_create_title)) },
                 text = {
@@ -848,7 +852,7 @@ private fun AddToOfflinePlaylistDialog(
         .coerceIn(180.dp, 410.dp)
 
     if (showCreateDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showCreateDialog = false },
             title = { Text(stringResource(R.string.local_new_playlist)) },
             text = {
@@ -879,7 +883,7 @@ private fun AddToOfflinePlaylistDialog(
         )
     }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

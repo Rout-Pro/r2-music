@@ -281,7 +281,7 @@ internal fun AutoMixPopupHost(
                             .pointerInput(Unit) { detectTapGestures { } }
                             .semantics { paneTitle = "AutoMix" },
                         shape = RoundedCornerShape(24.dp),
-                        color = StudioSurface,
+                        color = com.lastwave.app.ui.common.glassContainerColor(StudioSurface),
                     ) {
                         Column {
                             Row(

@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -135,7 +139,7 @@ fun StorageScreen(
     }
 
     if (showClearCacheDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showClearCacheDialog = false },
             title = { Text(stringResource(R.string.storage_clear_cache_title)) },
             text = { Text(stringResource(R.string.storage_clear_cache_message)) },
@@ -154,7 +158,7 @@ fun StorageScreen(
     }
 
     if (showDeleteDownloadsDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showDeleteDownloadsDialog = false },
             title = { Text(stringResource(R.string.storage_delete_downloads_title)) },
             text = {
@@ -184,7 +188,7 @@ fun StorageScreen(
     }
 
     pendingCacheLimit?.let { newLimit ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = resetCacheLimitSelection,
             title = { Text(stringResource(R.string.storage_limit_warning_title)) },
             text = { Text(stringResource(R.string.storage_limit_warning)) },
@@ -226,7 +230,7 @@ fun StorageScreen(
         ) {
             Card(
                 shape = storageCardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -337,7 +341,7 @@ fun StorageScreen(
 
             Card(
                 shape = storageCardShape,
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {

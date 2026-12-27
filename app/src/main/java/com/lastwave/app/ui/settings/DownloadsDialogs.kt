@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -142,7 +144,7 @@ internal fun DownloadLocationDialog(
     onReset: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(com.lastwave.app.R.string.dl_location)) },
         text = {
@@ -200,7 +202,7 @@ internal fun DownloadFolderDialog(
         com.lastwave.app.data.local.sanitizeDownloadFolderName(input.ifBlank { currentFolder })
     }
     val isChanged = sanitized != currentFolder
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(com.lastwave.app.R.string.dl_folder)) },
         text = {

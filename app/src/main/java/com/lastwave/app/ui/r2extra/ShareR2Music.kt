@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.r2extra
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -47,7 +49,7 @@ fun ShareR2MusicDialog(onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     var preparing by remember { mutableStateOf(false) }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Share R2 Music") },
         text = {

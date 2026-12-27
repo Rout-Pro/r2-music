@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import com.lastwave.app.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -643,7 +647,7 @@ fun PlaylistDetailScreen(
                                 }
                             }
 
-                            DropdownMenu(
+                            GlassDropdownMenu(
                                 expanded = sortMenuOpen,
                                 onDismissRequest = { sortMenuOpen = false },
                                 shape = RoundedCornerShape(20.dp),
@@ -1080,7 +1084,7 @@ fun PlaylistDetailScreen(
                                 )
                             }
 
-                        DropdownMenu(
+                        GlassDropdownMenu(
                             expanded = overflowMenuOpen,
                             onDismissRequest = { overflowMenuOpen = false },
                             shape = RoundedCornerShape(24.dp),
@@ -1272,7 +1276,7 @@ fun PlaylistDetailScreen(
 
     // Cover Editor Dialog
     if (coverEditorOpen) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { coverEditorOpen = false },
             title = { Text(stringResource(R.string.pl_cover_title)) },
             text = {
@@ -1326,7 +1330,7 @@ fun PlaylistDetailScreen(
         val targets = state.playlists
             .filter { it.id != playlistId && !it.isYouTubeOnly && (it.mode == "custom" || it.mode == LIKED_SONGS_MODE) }
             .sortedByDescending { it.mode == LIKED_SONGS_MODE }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { moveDialogOpen = false },
             title = { Text(stringResource(R.string.pd_move_to)) },
             text = {
@@ -1360,7 +1364,7 @@ fun PlaylistDetailScreen(
 
     // Delete confirmation dialog
     if (state.deleteConfirmForPlaylistId != null) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissDeleteConfirm,
             title = { Text(stringResource(R.string.pd_delete_title)) },
             text = { Text(stringResource(R.string.pd_delete_text, playlist.title)) },
@@ -1377,7 +1381,7 @@ fun PlaylistDetailScreen(
     // Rename dialog
     state.renamePlaylistId?.let { id ->
         var title by remember(id) { mutableStateOf(playlist.title) }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissRename,
             title = { Text(stringResource(R.string.pl_rename_title)) },
             text = {

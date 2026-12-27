@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.common.glassCard
+
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -137,10 +143,10 @@ fun LastWaveJamSheet(
         }
     }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
         Column(
@@ -208,32 +214,16 @@ fun LastWaveJamSheet(
             Spacer(modifier = Modifier.height(14.dp))
 
             if (!uiState.isConnected) {
-                // Pre-connection: SimpMusic / Metrolist segmented tabs
-                TabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp)),
-                    indicator = { tabPositions ->
-                        TabRowDefaults.SecondaryIndicator(
-                            Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
-                            color = LimeAccent,
-                        )
-                    },
-                ) {
-                    Tab(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        text = { Text("Join Room", fontWeight = FontWeight.Bold) },
-                    )
-                    Tab(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        text = { Text("Create Room", fontWeight = FontWeight.Bold) },
-                    )
-                }
+                // Pre-connection: liquid-glass segmented tabs, same as JamScreen.
+                com.lastwave.app.ui.common.GlassTabSwitch(
+                    items = listOf(
+                        com.lastwave.app.ui.common.GlassTabItem("Join Room"),
+                        com.lastwave.app.ui.common.GlassTabItem("Create Room"),
+                    ),
+                    selectedIndex = selectedTabIndex,
+                    onSelect = { selectedTabIndex = it },
+                    modifier = Modifier.fillMaxWidth(),
+                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -268,9 +258,10 @@ fun LastWaveJamSheet(
 
                     // Join Room Tab
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                            .glassCard(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHighest, backdropBlur = false),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -335,9 +326,10 @@ fun LastWaveJamSheet(
                 } else {
                     // Create Room Tab
                     Card(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth()
+                            .glassCard(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceContainerHighest, backdropBlur = false),
                         shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -505,9 +497,10 @@ fun LastWaveJamSheet(
             } else {
                 // In Active Room State
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
+                        .glassCard(RoundedCornerShape(18.dp), MaterialTheme.colorScheme.surfaceContainerHighest, backdropBlur = false),
                     shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -616,9 +609,10 @@ fun LastWaveJamSheet(
 
                 // Synced Now Playing Card
                 Card(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth()
+                        .glassCard(RoundedCornerShape(14.dp), MaterialTheme.colorScheme.surfaceContainerHighest, backdropBlur = false),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 ) {
                     Row(
                         modifier = Modifier
@@ -724,7 +718,7 @@ fun LastWaveJamSheet(
                             Row(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(20.dp))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                                    .background(glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest))
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -780,9 +774,10 @@ fun LastWaveJamSheet(
                 Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(170.dp),
+                        .height(170.dp)
+                        .glassCard(RoundedCornerShape(14.dp), MaterialTheme.colorScheme.surfaceContainerHighest, backdropBlur = false),
                     shape = RoundedCornerShape(14.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
+                    colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                 ) {
                     Column(
                         modifier = Modifier

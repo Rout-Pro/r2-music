@@ -259,8 +259,21 @@ data class MiscSettings(
     /** When true, shows floating button now playing instead of the bottom mini player card (Settings -> Experimental). */
     val buttonNowPlayingEnabled: Boolean = false,
     val miniPlayerTimelineEnabled: Boolean = false,
-    /** Floating Origin Island pill/card at the top of every screen. On by default. */
+    /** Floating island pill/card at the top of every screen. On by default. */
     val floatingIslandEnabled: Boolean = true,
+    /** Island size multiplier (Settings -> Floating Island). 1 = original size. */
+    val floatingIslandScale: Float = 1f,
+    /** Island horizontal offset from screen centre, in dp (negative = left). */
+    val floatingIslandOffsetXDp: Float = 0f,
+    /** Island vertical offset below its camera-area anchor, in dp. */
+    val floatingIslandOffsetYDp: Float = 0f,
+    /** Show the island over other apps while playing in the background.
+     *  Still needs the system "Display over other apps" grant to appear. */
+    val islandOverlayEnabled: Boolean = true,
+    /** Data saver: caps streaming to the 96 kbps tier and stops canvas video fetches. */
+    val dataSaverMode: Boolean = false,
+    /** Vertical swipe on the right edge of the full player adjusts volume. */
+    val volumeGestureEnabled: Boolean = true,
     /** Opt-in: show the active synced lyric line above the progress bar on Now Playing. */
     val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
@@ -622,6 +635,12 @@ class SettingsPreferences @Inject constructor(
         val BUTTON_NOW_PLAYING_ENABLED = booleanPreferencesKey("lw_button_now_playing_enabled")
         val MINI_PLAYER_TIMELINE_ENABLED = booleanPreferencesKey("lw_mini_player_timeline_enabled")
         val FLOATING_ISLAND_ENABLED = booleanPreferencesKey("lw_floating_island_enabled")
+        val DATA_SAVER_MODE = booleanPreferencesKey("lw_data_saver_mode")
+        val VOLUME_GESTURE_ENABLED = booleanPreferencesKey("lw_volume_gesture_enabled")
+        val FLOATING_ISLAND_SCALE = floatPreferencesKey("lw_floating_island_scale")
+        val FLOATING_ISLAND_OFFSET_X = floatPreferencesKey("lw_floating_island_offset_x_dp")
+        val FLOATING_ISLAND_OFFSET_Y = floatPreferencesKey("lw_floating_island_offset_y_dp")
+        val ISLAND_OVERLAY_ENABLED = booleanPreferencesKey("lw_island_overlay_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
@@ -716,6 +735,12 @@ class SettingsPreferences @Inject constructor(
                 buttonNowPlayingEnabled = p.readSafely(Keys.BUTTON_NOW_PLAYING_ENABLED) ?: false,
                 miniPlayerTimelineEnabled = p.readSafely(Keys.MINI_PLAYER_TIMELINE_ENABLED) ?: false,
                 floatingIslandEnabled = p.readSafely(Keys.FLOATING_ISLAND_ENABLED) ?: true,
+                dataSaverMode = p.readSafely(Keys.DATA_SAVER_MODE) ?: false,
+                volumeGestureEnabled = p.readSafely(Keys.VOLUME_GESTURE_ENABLED) ?: true,
+                floatingIslandScale = (p.readSafely(Keys.FLOATING_ISLAND_SCALE) ?: 1f).coerceIn(0.7f, 1.4f),
+                floatingIslandOffsetXDp = (p.readSafely(Keys.FLOATING_ISLAND_OFFSET_X) ?: 0f).coerceIn(-160f, 160f),
+                floatingIslandOffsetYDp = (p.readSafely(Keys.FLOATING_ISLAND_OFFSET_Y) ?: 0f).coerceIn(-12f, 320f),
+                islandOverlayEnabled = p.readSafely(Keys.ISLAND_OVERLAY_ENABLED) ?: true,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
@@ -1191,8 +1216,40 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.MINI_PLAYER_TIMELINE_ENABLED] = enabled }
     }
 
+    suspend fun setDataSaverMode(enabled: Boolean) {
+        dataStore.edit { it[Keys.DATA_SAVER_MODE] = enabled }
+    }
+
+    suspend fun setVolumeGestureEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.VOLUME_GESTURE_ENABLED] = enabled }
+    }
+
     suspend fun setFloatingIslandEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.FLOATING_ISLAND_ENABLED] = enabled }
+    }
+
+    suspend fun setFloatingIslandScale(scale: Float) {
+        dataStore.edit { it[Keys.FLOATING_ISLAND_SCALE] = scale.coerceIn(0.7f, 1.4f) }
+    }
+
+    suspend fun setFloatingIslandOffsetXDp(offsetDp: Float) {
+        dataStore.edit { it[Keys.FLOATING_ISLAND_OFFSET_X] = offsetDp.coerceIn(-160f, 160f) }
+    }
+
+    suspend fun setFloatingIslandOffsetYDp(offsetDp: Float) {
+        dataStore.edit { it[Keys.FLOATING_ISLAND_OFFSET_Y] = offsetDp.coerceIn(-12f, 320f) }
+    }
+
+    suspend fun setIslandOverlayEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.ISLAND_OVERLAY_ENABLED] = enabled }
+    }
+
+    suspend fun resetFloatingIslandCustomization() {
+        dataStore.edit {
+            it[Keys.FLOATING_ISLAND_SCALE] = 1f
+            it[Keys.FLOATING_ISLAND_OFFSET_X] = 0f
+            it[Keys.FLOATING_ISLAND_OFFSET_Y] = 0f
+        }
     }
 
     suspend fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) {

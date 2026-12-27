@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -111,7 +113,7 @@ fun ExcludedSongsScreen(
                 ) {
                     Surface(
                         shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                         modifier = Modifier.size(84.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {

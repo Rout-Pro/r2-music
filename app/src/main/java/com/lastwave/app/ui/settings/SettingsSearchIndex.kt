@@ -285,7 +285,7 @@ object SettingsSearchIndex {
                     title = "Crossfade",
                     subtitle = "Blend the end of a track smoothly into the next one",
                     keywords = listOf(
-                        "crossfade", "fade", "transition", "overlap", "gapless", "mix tracks",
+                        "crossfade", "fade", "transition", "overlap", "gapless", "mix tracks", "bina ruke agla gaana", "dj transition", "gaana mix hoke",
                         "smooth playback", "dj fade"
                     ),
                     icon = Icons.Rounded.GraphicEq,
@@ -763,7 +763,7 @@ object SettingsSearchIndex {
                     subtitle = "Choose Fluid Artwork, Static Blur, Monet Dynamic Color, Solid Surface, or Monet Colors",
                     keywords = listOf(
                         "now playing background", "player background", "fluid artwork", "static blur",
-                        "monet background", "monet colors", "solid background", "wallpaper background"
+                        "monet background", "monet colors", "solid background", "wallpaper background", "artwork colour theme", "cover ke rang", "gaane ke rang theme"
                     ),
                     icon = Icons.Rounded.Palette,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
@@ -845,7 +845,7 @@ object SettingsSearchIndex {
                     title = "Lyrics Animation Style",
                     subtitle = "Karaoke glow, sliding, fade, bounce, or Modern full-screen UI",
                     keywords = listOf(
-                        "lyrics animation", "karaoke", "lyrics style", "modern lyrics", "lyrics ui",
+                        "lyrics animation", "karaoke", "lyrics style", "modern lyrics", "lyrics ui", "karaoke line fill", "shabd bharte", "word by word", "line bharti hai",
                         "smooth scroll", "glow lyrics", "lyrics presentation"
                     ),
                     icon = Icons.Rounded.Lyrics,
@@ -905,10 +905,13 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.floating_island",
                     title = "Floating island",
-                    subtitle = "Origin Island music controller at the top of every screen",
+                    subtitle = "Size, position and show-over-other-apps for the island pill",
                     keywords = listOf(
                         "island", "floating", "origin", "origin island", "floating island",
-                        "dynamic island", "pill", "music controller", "top player"
+                        "dynamic island", "pill", "music controller", "top player",
+                        "island size", "island bada", "island chhota", "island position",
+                        "upar neeche", "left right", "overlay", "display over other apps",
+                        "dusri app ke upar", "background island", "camera island", "punch hole"
                     ),
                     icon = Icons.Rounded.BubbleChart,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
@@ -1901,6 +1904,146 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "r2extras.data_saver",
+                    title = "Data saver mode",
+                    subtitle = "Streams at 96 kbps and stops canvas videos to save mobile data",
+                    keywords = listOf("data saver", "data bachaao", "kam data", "low data", "96 kbps", "net bachaao", "mobile data kam"),
+                    icon = Icons.Rounded.CloudDownload,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.volume_gesture",
+                    title = "Volume gesture",
+                    subtitle = "Swipe on the right edge of the player to change volume",
+                    keywords = listOf("volume gesture", "volume swipe", "awaaz swipe", "edge swipe", "volume upar neeche", "side swipe volume"),
+                    icon = Icons.Rounded.VolumeUp,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.smart_playlist",
+                    title = "Smart playlist",
+                    subtitle = "Auto-builds a playlist from your most played songs",
+                    keywords = listOf("smart playlist", "most played", "sabse zyada suna", "auto playlist", "top songs playlist", "khud banegi playlist"),
+                    icon = Icons.Rounded.QueueMusic,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.history_calendar",
+                    title = "Listening history calendar",
+                    subtitle = "See which days you listened, and what played",
+                    keywords = listOf("calendar", "history calendar", "kab suna", "kis din suna", "listening history", "purana record"),
+                    icon = Icons.Rounded.History,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.car_mode",
+                    title = "Car mode",
+                    subtitle = "Huge buttons and big artwork for driving, screen stays on",
+                    keywords = listOf("car mode", "gaadi mode", "driving", "android auto", "bade button", "car"),
+                    icon = Icons.Rounded.SmartDisplay,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.glass_widget",
+                    title = "Glass home-screen widget",
+                    subtitle = "Liquid glass player widget for your home screen",
+                    keywords = listOf("widget", "glass widget", "home screen widget", "liquid glass widget", "home par player"),
+                    icon = Icons.Rounded.Dashboard,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.voice_play",
+                    title = "Voice play command",
+                    subtitle = "In Search, tap the mic and say play, then the song name",
+                    keywords = listOf("voice play", "bolke bajao", "play song voice", "mic se gaana", "awaaz se chalao", "voice command"),
+                    icon = Icons.Rounded.Mic,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.lockscreen_artwork",
+                    title = "Lock screen artwork",
+                    subtitle = "Big song cover on the lock screen while music plays",
+                    keywords = listOf("lock screen", "lockscreen artwork", "band screen par cover", "big artwork", "cover photo lock"),
+                    icon = Icons.Rounded.Wallpaper,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.song_poster",
+                    title = "Song poster share card",
+                    subtitle = "Share a poster card of the playing song from the player menu",
+                    keywords = listOf("poster", "song poster", "share card", "gaana poster", "status poster", "card share"),
+                    icon = Icons.Rounded.Share,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.bass_boost",
+                    title = "Bass boost and Concert Hall",
+                    subtitle = "One-tap sound pills in the player audio controls, full Mixer inside",
+                    keywords = listOf("bass boost", "concert hall", "bass badhaao", "hall effect", "goonj", "dhamaka bass"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "r2extras.home",
                     title = "R2 Extras",
                     subtitle = "Share, concert, alarm, locks, wallpaper and more",
@@ -1918,7 +2061,7 @@ object SettingsSearchIndex {
                     id = "room.listen_together",
                     title = "Room - Listen Together",
                     subtitle = "Create a room, share the code, listen in sync anywhere",
-                    keywords = listOf("room", "listen together", "jam", "dost ke saath", "sync", "group listening", "code", "saath gaana"),
+                    keywords = listOf("room", "listen together", "jam", "dost ke saath", "sync", "group listening", "code", "saath gaana", "room chat", "chat", "message dost"),
                     icon = Icons.Rounded.Groups,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1932,7 +2075,7 @@ object SettingsSearchIndex {
                     id = "audio.mixer",
                     title = "Mixer - 3D/8D/16D",
                     subtitle = "Vocals, bass, reverb, echo and spatial audio in the player",
-                    keywords = listOf("mixer", "bass boost", "vocal", "reverb", "echo", "3d", "8d", "16d", "spatial", "sound effect", "bass"),
+                    keywords = listOf("mixer", "bass boost", "vocal", "reverb", "echo", "3d", "8d", "16d", "spatial", "sound effect", "bass", "concert hall", "hall effect", "goonj"),
                     icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1971,24 +2114,10 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "island.origin",
-                    title = "Origin Island",
-                    subtitle = "Song pill in vivo Origin Island - notification channel settings",
-                    keywords = listOf("origin island", "island", "vivo island", "dynamic island", "pill", "live update", "notification"),
-                    icon = Icons.Rounded.Notifications,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.ABOUT,
-                    section = "About",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
                     id = "audio.sleep_timer",
                     title = "Sleep timer",
                     subtitle = "Stop playback after a set time, with fade-out",
-                    keywords = listOf("sleep timer", "timer", "band ho jaye", "sone ka timer", "auto stop"),
+                    keywords = listOf("sleep timer", "timer", "band ho jaye", "sone ka timer", "auto stop", "fade out", "dheere band", "volume kam hoke band"),
                     icon = Icons.Rounded.Bedtime,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },

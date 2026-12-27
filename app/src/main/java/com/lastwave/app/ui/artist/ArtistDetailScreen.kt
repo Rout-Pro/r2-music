@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.artist
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -631,7 +633,7 @@ fun ArtistDetailScreen(
                                             )
                                         }
                                     }
-                                    DropdownMenu(
+                                    GlassDropdownMenu(
                                         expanded = sortMenuExpanded,
                                         onDismissRequest = { sortMenuExpanded = false },
                                         shape = RoundedCornerShape(18.dp),

@@ -153,6 +153,34 @@ class SearchViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Voice command: "play <song>", "<song> bajao/chalao/sunao" plays the top
+     * match immediately; anything else runs a normal voice search.
+     */
+    fun onVoiceInput(spoken: String) {
+        val raw = spoken.trim()
+        if (raw.isBlank()) return
+        val lower = raw.lowercase()
+        val prefixes = listOf("play ", "bajao ", "chalao ", "sunao ", "please play ")
+        val suffixes = listOf(" bajao", " chalao", " sunao", " play karo", " bajao please")
+        var song: String? = null
+        for (p in prefixes) if (lower.startsWith(p)) { song = raw.substring(p.length).trim(); break }
+        if (song == null) for (s in suffixes) if (lower.endsWith(s)) { song = raw.dropLast(s.length).trim(); break }
+        val query = song?.takeIf { it.isNotBlank() }
+        if (query == null) {
+            executeSearch(raw)
+            return
+        }
+        executeSearch(query)
+        searchQueueJob?.cancel()
+        searchQueueJob = viewModelScope.launch {
+            val results = runCatching { repository.search(SearchTab.TRACKS, query) }
+                .getOrDefault(emptyList())
+            val first = results.firstOrNull() ?: return@launch
+            musicPlayer.play(first.toPlayableTrack(), sourceLabel = "Voice", startRadio = true)
+        }
+    }
+
     fun removeRecentSearch(query: String) {
         historyRepository.remove(query)
     }

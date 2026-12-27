@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -296,7 +300,7 @@ internal fun AccentPresetGrid(
                         onClick = onPickMono,
                     ) {
                         Box(
-                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            Modifier.fillMaxSize().background(glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -535,11 +539,11 @@ internal fun AppFontSelectorCard(
             }
         }
 
-        DropdownMenu(
+        GlassDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
             shape = RoundedCornerShape(12.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             border = BorderStroke(
                 width = 1.dp,
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),

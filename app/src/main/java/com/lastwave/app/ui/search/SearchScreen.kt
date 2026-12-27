@@ -191,7 +191,7 @@ fun SearchScreen(
                 ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
                 ?.firstOrNull()
             if (!spokenQuery.isNullOrBlank()) {
-                viewModel.executeSearch(spokenQuery)
+                viewModel.onVoiceInput(spokenQuery)
             }
         }
     }

@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -71,7 +75,7 @@ internal fun ScrobblerIntegrationCard(
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
-            else MaterialTheme.colorScheme.surfaceContainerHigh,
+            else glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         ),
         modifier = Modifier.fillMaxWidth().animateContentSize(ExpressiveMotion.spatialDefault())
             .settingHighlightGlow(isHighlighted = isHighlighted, shape = CardOuterShape),
@@ -174,7 +178,7 @@ internal fun ScrobblerIntegrationCard(
     }
 
     if (showDisconnectConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showDisconnectConfirm = false },
             title = { Text(stringResource(R.string.set_scrobbler_disconnect_title, service.displayName)) },
             text = { Text(stringResource(R.string.set_scrobbler_disconnect_text)) },

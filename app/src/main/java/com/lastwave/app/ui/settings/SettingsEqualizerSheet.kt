@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -366,7 +368,7 @@ internal fun EqualizerSheet(
                         Text(eq.presetName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose a preset")
                     }
-                    DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
+                    GlassDropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
                         (EqualizerPresets.ALL + eq.userPresets).forEach { preset ->
                             DropdownMenuItem(text = { Text(preset.name) }, onClick = {
                                 presetMenuOpen = false
@@ -439,7 +441,7 @@ internal fun EqualizerSheet(
             })
     }
     deleteConfirmFor?.let { name ->
-        androidx.compose.material3.AlertDialog(
+        com.lastwave.app.ui.common.GlassAlertDialog(
             onDismissRequest = { deleteConfirmFor = null },
             title = { Text("Delete “$name”?") },
             text = { Text("The current sound stays active as Custom.") },
@@ -461,7 +463,7 @@ private fun EqPresetNameDialog(
         mutableStateOf(renaming ?: com.lastwave.app.data.local.nextEqPresetName(eq))
     }
     val problem = com.lastwave.app.data.local.eqPresetNameProblem(name, eq, renaming)
-    androidx.compose.material3.AlertDialog(
+    com.lastwave.app.ui.common.GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (renaming == null) "Save preset" else "Rename preset") },
         text = {

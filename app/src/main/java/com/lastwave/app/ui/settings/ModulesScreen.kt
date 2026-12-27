@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -115,7 +119,7 @@ fun ModulesScreen(
     }
 
     if (showAddonDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showAddonDialog = false },
             title = { Text(if (editingAddonId == null) textContext.getString(R.string.set_add_streaming_addon) else textContext.getString(R.string.set_edit_streaming_addon)) },
             text = {
@@ -195,7 +199,7 @@ fun ModulesScreen(
                     shape = RoundedCornerShape(20.dp),
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
                     ),
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
@@ -296,7 +300,7 @@ fun ModulesScreen(
                 Card(
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -334,7 +338,7 @@ fun ModulesScreen(
                         shape = RoundedCornerShape(20.dp),
                         modifier = Modifier.fillMaxWidth(),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
                         ),
                     ) {
                         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -366,7 +370,7 @@ fun ModulesScreen(
                     },
                     shape = RoundedCornerShape(20.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (httpAddons.isEmpty()) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f),
+                        containerColor = if (httpAddons.isEmpty()) MaterialTheme.colorScheme.primaryContainer else glassContainerColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
                     ),
                     modifier = Modifier.fillMaxWidth(),
                 ) {

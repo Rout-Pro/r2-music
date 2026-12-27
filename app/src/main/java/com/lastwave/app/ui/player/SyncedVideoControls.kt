@@ -168,7 +168,7 @@ internal fun VideoCandidatePickerDialog(
     var videoLink by remember(track.title, track.artist) { mutableStateOf("") }
     when (val picker = state) {
         VideoPickerUiState.Hidden -> Unit
-        VideoPickerUiState.Loading -> AlertDialog(
+        VideoPickerUiState.Loading -> com.lastwave.app.ui.common.GlassAlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
             title = { Text(textContext.getString(R.string.player_find_the_right_video)) },
             text = {
@@ -188,7 +188,7 @@ internal fun VideoCandidatePickerDialog(
             },
             confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.common_cancel)) } },
         )
-        is VideoPickerUiState.Error -> AlertDialog(
+        is VideoPickerUiState.Error -> com.lastwave.app.ui.common.GlassAlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
             title = { Text(textContext.getString(R.string.player_video_search_failed)) },
             text = { Text(picker.message) },

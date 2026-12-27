@@ -189,7 +189,7 @@ internal fun DownloadMenuAction(
                 onClick = onClick,
             )
         }
-        DropdownMenu(
+        GlassDropdownMenu(
             expanded = qualityMenuExpanded,
             onDismissRequest = { qualityMenuExpanded = false },
         ) {
@@ -379,7 +379,7 @@ fun TrackContextMenuSheet(
         var showCustomDialog by remember { mutableStateOf(false) }
 
         if (showCustomDialog) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { showCustomDialog = false },
                 title = { Text(stringResource(R.string.menu_custom_sleep_timer)) },
                 text = {

@@ -549,7 +549,7 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             combine(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
-                settingsPreferences.settings.map { it.canvasEnabled to it.canvasOverCellular }.distinctUntilChanged(),
+                settingsPreferences.settings.map { (it.canvasEnabled && !it.dataSaverMode) to it.canvasOverCellular }.distinctUntilChanged(),
             ) { track, (enabled, cellular) -> Triple(track, enabled, cellular) }.collect { (track, enabled, cellular) ->
                 val key = track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|$enabled|$cellular" }
                 if (key != currentCanvasTrackKey) {

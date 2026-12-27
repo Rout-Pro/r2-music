@@ -7580,14 +7580,20 @@ class MusicPlayer @Inject constructor(
     }
 
     private fun streamingProfile(misc: MiscSettings, route: NetworkMonitor.ActiveRoute): Int =
-        effectiveLosslessQuality(
-            misc,
-            StreamingQualityPolicy.profileFor(misc.wifiStreamingQuality, misc.cellularStreamingQuality, route.isCellular),
-        )
+        // Data saver mode pins streaming to the 96 kbps tier on every route.
+        if (misc.dataSaverMode) {
+            com.lastwave.app.data.lossless.LosslessMusicApi.QUALITY_DATA_SAVER
+        } else {
+            effectiveLosslessQuality(
+                misc,
+                StreamingQualityPolicy.profileFor(misc.wifiStreamingQuality, misc.cellularStreamingQuality, route.isCellular),
+            )
+        }
 
     /** Adaptive streaming is the cellular "Auto" choice; every other choice is played as picked. */
     private fun isAdaptive(misc: MiscSettings, route: NetworkMonitor.ActiveRoute): Boolean =
-        StreamingQualityPolicy.isAdaptive(misc.cellularStreamingQuality, route.isCellular)
+        !misc.dataSaverMode &&
+            StreamingQualityPolicy.isAdaptive(misc.cellularStreamingQuality, route.isCellular)
 
     internal fun selectedStreamingQuality(misc: MiscSettings): Int {
         val route = networkMonitor.activeRoute.value

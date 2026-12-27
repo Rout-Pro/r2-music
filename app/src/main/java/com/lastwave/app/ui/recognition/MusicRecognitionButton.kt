@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.recognition
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -181,7 +183,7 @@ private fun RecognitionSheet(
     onAddToQueue: (RecognizedSong) -> Unit,
     onPlayNext: (RecognizedSong) -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()

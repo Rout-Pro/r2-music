@@ -107,7 +107,6 @@ internal const val ACTION_SHUFFLE = "com.lastwave.app.playback.SHUFFLE"
 internal const val ACTION_REPEAT = "com.lastwave.app.playback.REPEAT"
 internal const val ACTION_TOGGLE_REPEAT = "com.lastwave.app.playback.TOGGLE_REPEAT"
 internal const val ACTION_STOP = "com.lastwave.app.playback.STOP"
-internal const val ACTION_ISLAND_REPOST = "com.lastwave.app.playback.ISLAND_REPOST"
 internal const val ACTION_LYRICS = "com.lastwave.app.playback.LYRICS"
 internal const val KEY_CAR_LYRICS = "car_lyrics"
 internal const val CAR_TICK_MS = 500L
@@ -162,6 +161,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Inject lateinit var lyricsRepository: com.lastwave.app.data.lyrics.LyricsRepository
     @Inject lateinit var trackLikeController: TrackLikeController
     @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
+    @Inject lateinit var networkMonitor: com.lastwave.app.data.network.NetworkMonitor
+    internal val islandOverlay by lazy { IslandOverlayController(this) }
     @Inject lateinit var jamPlaybackSync: com.lastwave.app.playback.jam.JamPlaybackSync
 
     // SupervisorJob stops sibling failure propagation; the handler below
@@ -303,6 +304,18 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         )?.apply { setReferenceCounted(false) }
 
         createNotificationChannel()
+        // The promoted Origin Island companion notification was removed in
+        // 2.5.1; delete its channel and any posted copy left by older builds.
+        runCatching {
+            val nm = getSystemService(android.app.NotificationManager::class.java)
+            nm?.cancel(4103)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                nm?.deleteNotificationChannel("r2_island_live")
+            }
+        }
+        // Floating island over other apps while playing in the background
+        // (opt-in + system overlay grant; see IslandOverlayController).
+        islandOverlay.start()
         runCatching {
             val session = MediaSessionCompat(this, "LastWavePlayer").apply {
                 setFlags(
@@ -930,12 +943,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 musicPlayer.stopAndClear()
                 demoteIfIdle()
             }
-            ACTION_ISLAND_REPOST -> {
-                // Companion card swiped away in the shade: the island pill
-                // must survive while music plays, so repost it at once.
-                islandSignature = ""
-                publishIslandNotification(musicPlayer.state.value)
-            }
         }
         return START_NOT_STICKY
     }
@@ -988,6 +995,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        islandOverlay.stop()
         MediaControlDiagnostics.event("service-destroyed owner=$notificationOwnerId sid=${MediaControlDiagnostics.tokenId(platformSessionToken)}")
         // App closed / service torn down: song wallpaper must not outlive
         // the music - give the user's own wallpaper back immediately.

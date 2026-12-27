@@ -30,7 +30,121 @@ class R2ExtrasViewModel @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
     private val playlistRepository: PlaylistRepository,
     private val innerTube: InnerTubeMusicApi,
+    private val listeningHistoryDao: com.lastwave.app.data.local.db.ListeningHistoryDao,
 ) : ViewModel() {
+
+    val dataSaverMode: StateFlow<Boolean> = settingsPreferences.settings
+        .map { it.dataSaverMode }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setDataSaverMode(enabled: Boolean) {
+        viewModelScope.launch { settingsPreferences.setDataSaverMode(enabled) }
+    }
+
+    val volumeGestureEnabled: StateFlow<Boolean> = settingsPreferences.settings
+        .map { it.volumeGestureEnabled }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setVolumeGestureEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsPreferences.setVolumeGestureEnabled(enabled) }
+    }
+
+    // ---- Smart playlist (most played, from real listening history) ----
+
+    sealed interface SmartPlaylistState {
+        data object Idle : SmartPlaylistState
+        data class Working(val done: Int, val total: Int) : SmartPlaylistState
+        data class Done(val trackCount: Int) : SmartPlaylistState
+        data class Failed(val message: String) : SmartPlaylistState
+    }
+
+    private val _smartPlaylist = MutableStateFlow<SmartPlaylistState>(SmartPlaylistState.Idle)
+    val smartPlaylist: StateFlow<SmartPlaylistState> = _smartPlaylist.asStateFlow()
+
+    fun generateSmartPlaylist() {
+        if (_smartPlaylist.value is SmartPlaylistState.Working) return
+        viewModelScope.launch {
+            val summaries = runCatching { listeningHistoryDao.getTrackSummaries() }
+                .getOrDefault(emptyList())
+                .sortedWith(compareByDescending<com.lastwave.app.data.local.db.ListeningTrackSummary> { it.playCount }
+                    .thenByDescending { it.lastPlayedAtMillis })
+                .take(30)
+            if (summaries.isEmpty()) {
+                _smartPlaylist.value = SmartPlaylistState.Failed(
+                    "No listening history yet - play some songs first, then generate.",
+                )
+                return@launch
+            }
+            _smartPlaylist.value = SmartPlaylistState.Working(0, summaries.size)
+            val tracks = mutableListOf<com.lastwave.app.data.generate.GeneratedTrack>()
+            summaries.forEachIndexed { index, summary ->
+                val match = runCatching {
+                    innerTube.searchSongs("${summary.title} ${summary.artist}", limit = 1).firstOrNull()
+                }.getOrNull()
+                if (match != null) {
+                    tracks += com.lastwave.app.data.generate.GeneratedTrack(
+                        name = match.title,
+                        artist = match.artist,
+                        artworkUrl = match.artworkUrl,
+                        url = "https://music.youtube.com/watch?v=${match.videoId}",
+                        album = match.album,
+                        durationMs = match.durationSeconds?.times(1000L),
+                        isExplicit = match.isExplicit,
+                    )
+                }
+                _smartPlaylist.value = SmartPlaylistState.Working(index + 1, summaries.size)
+            }
+            if (tracks.isEmpty()) {
+                _smartPlaylist.value = SmartPlaylistState.Failed(
+                    "Could not match your most-played songs online. Check the connection and retry.",
+                )
+                return@launch
+            }
+            // Refresh semantics: replace the previous smart playlist instead
+            // of stacking "Smart Playlist 2, 3..." copies.
+            runCatching {
+                playlistRepository.findByTitle(SMART_PLAYLIST_TITLE)?.let {
+                    playlistRepository.delete(it.id)
+                }
+            }
+            playlistRepository.save(
+                title = SMART_PLAYLIST_TITLE,
+                subtitle = "Your most played songs, auto-generated",
+                mode = "custom",
+                tracks = tracks,
+            )
+            _smartPlaylist.value = SmartPlaylistState.Done(tracks.size)
+        }
+    }
+
+    // ---- Listening history calendar ----
+
+    data class CalendarDay(val date: java.time.LocalDate, val songs: List<String>)
+
+    private val _calendarDays = MutableStateFlow<List<CalendarDay>>(emptyList())
+    val calendarDays: StateFlow<List<CalendarDay>> = _calendarDays.asStateFlow()
+    private val _calendarLoaded = MutableStateFlow(false)
+    val calendarLoaded: StateFlow<Boolean> = _calendarLoaded.asStateFlow()
+
+    fun loadCalendar() {
+        viewModelScope.launch {
+            val rows = runCatching { listeningHistoryDao.getAll() }.getOrDefault(emptyList())
+            val zone = java.time.ZoneId.systemDefault()
+            _calendarDays.value = rows
+                .groupBy {
+                    java.time.Instant.ofEpochMilli(it.listenedAtMillis).atZone(zone).toLocalDate()
+                }
+                .map { (date, listens) ->
+                    CalendarDay(date, listens.map { "${it.title} - ${it.artist}" })
+                }
+                .sortedByDescending { it.date }
+            _calendarLoaded.value = true
+        }
+    }
+
+    private companion object {
+        const val SMART_PLAYLIST_TITLE = "Smart Playlist - Most Played"
+    }
 
     val playlists: StateFlow<List<SavedPlaylist>> = playlistRepository.playlists
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())

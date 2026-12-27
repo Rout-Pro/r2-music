@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.genres
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -194,7 +196,7 @@ private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
                 Text(label, style = MaterialTheme.typography.labelLarge)
             }
         }
-        androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+        com.lastwave.app.ui.common.GlassDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             GENRE_PERIODS.forEach { (value, text) ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(text) }, onClick = { onChange(value); expanded = false })
             }
@@ -264,7 +266,7 @@ private fun GenreDetailSheet(
         if (shouldLoadMore && !state.detailLoading && state.detailHasMore && !state.isDiscoverMode) onLoadMore()
     }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             Modifier
                 .fillMaxSize()

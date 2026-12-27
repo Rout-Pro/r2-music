@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.foundation.BorderStroke
@@ -1807,9 +1809,10 @@ fun FeedScreen(
             }
         }
 
-            // Glass header on top of the feed, with the pinned YTM chip row
-            // under it in its original opaque style (not part of the glass).
-            val chipStripColor = MaterialTheme.colorScheme.background
+            // Floating header on top of the feed: "R2 Music" text and the
+            // search/settings icons float with no glass bar behind them;
+            // content scrolls underneath through a top gradient blur/fade.
+            // The pinned chip row keeps its own pills, also floating.
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -1819,22 +1822,19 @@ fun FeedScreen(
             ExpressiveHeader(
                 title = stringResource(R.string.app_name),
                 titleContent = { LastWaveBrand() },
-                containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
+                containerColor = Color.Transparent,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
+                floating = true,
                 actions = {
-                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
-                    HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings)
+                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch, floating = true)
+                    HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings, floating = true)
                 },
             )
             // An active filter keeps its chips, or there would be no way back to the full Home.
             if (state.homeChips.isNotEmpty() && (HOME_CHIPS_SECTION !in hiddenSections || state.isChipActive)) {
-                // Page-coloured strip so the feed scrolling under the glass
-                // never shows through around the chips (looks as before).
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .then(if (useFeedGlass) Modifier.background(chipStripColor) else Modifier),
-                ) {
+                // No strip behind the chips either: feed content scrolls
+                // behind the floating header and chip pills alike.
+                Box(Modifier.fillMaxWidth()) {
                     PinnedChipsBar(
                         chips = state.homeChips,
                         selectedChip = state.selectedChip,
@@ -1894,7 +1894,7 @@ fun FeedScreen(
 
     sectionMenuTarget?.let { (key, name) ->
         val isPinned = key in pinnedHomeSections
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { sectionMenuTarget = null },
             shape = RoundedCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.r2extra
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -79,6 +81,11 @@ fun R2ExtrasScreen(
         ConcertMode(musicPlayer = viewModel.musicPlayer, onExit = { showConcert = false })
         return
     }
+    var showCarMode by remember { mutableStateOf(false) }
+    if (showCarMode) {
+        CarMode(musicPlayer = viewModel.musicPlayer, onExit = { showCarMode = false })
+        return
+    }
 
     val context = LocalContext.current
     var showShare by remember { mutableStateOf(false) }
@@ -136,6 +143,26 @@ fun R2ExtrasScreen(
 
             item { PlaylistLockCard(viewModel) }
 
+            item { SmartPlaylistCard(viewModel) }
+
+            item { HistoryCalendarCard(viewModel) }
+
+            item { CarModeCard { showCarMode = true } }
+
+            item { GlassWidgetCard() }
+
+            item { DataSaverCard(viewModel) }
+
+            item { VolumeGestureCard(viewModel) }
+
+            item { VoicePlayCard() }
+
+            item { BassConcertCard() }
+
+            item { SongPosterCard() }
+
+            item { LockscreenArtworkCard() }
+
             item {
                 ExtrasCard(
                     icon = Icons.Rounded.GraphicEq,
@@ -163,7 +190,7 @@ fun R2ExtrasScreen(
 }
 
 @Composable
-private fun ExtrasCard(
+internal fun ExtrasCard(
     icon: ImageVector,
     title: String,
     subtitle: String,
@@ -426,7 +453,7 @@ private fun SmartAlarmCard(viewModel: R2ExtrasViewModel) {
             initialMinute = config.minute,
             is24Hour = false,
         )
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showTimePicker = false },
             title = { Text("Alarm time") },
             text = { TimePicker(state = timeState) },
@@ -443,7 +470,7 @@ private fun SmartAlarmCard(viewModel: R2ExtrasViewModel) {
     }
 
     if (showPlaylistPicker) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showPlaylistPicker = false },
             title = { Text("Wake up to a playlist") },
             text = {
@@ -657,7 +684,7 @@ private fun PlaylistPinDialog(
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (alreadyLocked) "Change PIN" else "Set PIN") },
         text = {

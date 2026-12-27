@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import com.lastwave.app.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,9 +89,10 @@ internal fun LyricsOptionsMenuDialog(
         onDismissRequest = onDismiss,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
+        com.lastwave.app.ui.common.EdgeToEdgeDialogWindow()
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             tonalElevation = 6.dp,
             modifier = Modifier
                 .fillMaxWidth(0.88f)
@@ -351,7 +354,7 @@ private fun LyricsOptionsPill(
     Surface(
         onClick = onClick,
         shape = shape,
-        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
+        color = if (selected) MaterialTheme.colorScheme.primary else glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
         contentColor = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.height(38.dp),
     ) {

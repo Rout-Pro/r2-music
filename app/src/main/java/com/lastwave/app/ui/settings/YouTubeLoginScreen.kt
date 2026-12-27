@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import android.annotation.SuppressLint
 import android.webkit.CookieManager
 import android.webkit.WebView
@@ -118,7 +120,7 @@ fun YouTubeLoginScreen(
                 FilledTonalIconButton(
                     onClick = { showCookieDialog = true },
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
                     ),
                 ) {
                     Icon(
@@ -301,7 +303,7 @@ fun YouTubeLoginScreen(
         }
 
         // Bottom helper bar — native pattern for embedded web flows.
-        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Surface(color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(

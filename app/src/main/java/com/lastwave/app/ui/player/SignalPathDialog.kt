@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Color
@@ -80,15 +82,14 @@ fun SignalPathDialog(
     usbDiagnostic: (() -> String)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
+        com.lastwave.app.ui.common.EdgeToEdgeDialogWindow()
         val glass = LocalLiquidGlass.current
         Surface(
             shape = RoundedCornerShape(24.dp),
-            // Dense diagnostic text: keep this dialog opaque even when liquid
-            // glass is on. liquidGlassContainerColor goes fully transparent
-            // under glass (ModalSheet chrome is a no-op), which lets the
-            // player artwork/title bleed through the rows and makes them
-            // unreadable.
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            // Dense diagnostic text: translucent glass tint (0.82 alpha) over
+            // dialog-window blur - glass look without artwork bleeding
+            // through the rows and making them unreadable.
+            color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
             contentColor = MaterialTheme.colorScheme.onSurface,
             tonalElevation = if (glass) 0.dp else 6.dp,
             modifier = Modifier.liquidGlassChrome(
@@ -266,7 +267,7 @@ fun SignalPathDialog(
                 // Poweramp Fidelity & DSP Bottom Card
                 Surface(
                     shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
+                    color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f)),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 12.dp),
@@ -681,7 +682,7 @@ private fun PipelineNode(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f)),
+                    .background(glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f))),
                 contentAlignment = Alignment.Center,
             ) {
                 iconContent()

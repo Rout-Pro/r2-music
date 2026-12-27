@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -513,7 +515,7 @@ internal fun SearchResultCard(
     Card(
         onClick = onClick,
         shape = CardOuterShape,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         interactionSource = interactionSource,
         modifier = Modifier
@@ -531,7 +533,7 @@ internal fun SearchResultCard(
         ) {
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
             ) {
                 Text(
                     text = buildString {
@@ -601,7 +603,7 @@ internal fun SettingsSearchEmptyState(query: String) {
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
                 modifier = Modifier.size(72.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {

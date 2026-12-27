@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.ui.res.stringResource
 import android.os.Build
 import android.content.Intent
@@ -290,7 +294,7 @@ fun MainShell(
 
     if (shouldShowLoginPrompt && !launching) {
         var dontShowAgain by remember { mutableStateOf(false) }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = {
                 if (dontShowAgain) mainShellViewModel.setSuppressYouTubeLoginPrompt(true)
                 promptDismissedThisSession = true
@@ -615,7 +619,7 @@ fun MainShell(
     }
 
     if (showAccountMenu) {
-        ModalBottomSheet(
+        GlassModalBottomSheet(
             onDismissRequest = { showAccountMenu = false },
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,

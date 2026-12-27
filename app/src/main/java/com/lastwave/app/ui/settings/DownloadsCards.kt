@@ -2,6 +2,10 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import com.lastwave.app.ui.common.swipeToQueue
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
@@ -222,7 +226,7 @@ internal fun DownloadedTrackCard(
 
     Card(
         shape = groupShape(position),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.swipeToQueue { track.toPlayableTrack() }.fillMaxWidth(),
     ) {
@@ -382,7 +386,7 @@ internal fun DownloadedTrackCard(
                     )
                 }
 
-                DropdownMenu(
+                GlassDropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                 ) {
@@ -456,7 +460,7 @@ internal fun EmptyDownloadsState() {
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                 modifier = Modifier.size(88.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {

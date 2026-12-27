@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.ringtone
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -93,7 +95,7 @@ internal fun RingtoneCutterSheet(onDismiss: () -> Unit) {
     val maxStart = (durationSec - 5f).coerceAtLeast(0f)
     val effectiveLength = lengthSec.coerceAtMost((durationSec - startSec).coerceAtLeast(0f))
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    GlassModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
                 .fillMaxWidth()

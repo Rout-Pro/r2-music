@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.common.glassCard
+
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -73,9 +77,10 @@ fun JamNoticeBanner(
         notice.message
     }
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth()
+            .glassCard(RoundedCornerShape(12.dp), MaterialTheme.colorScheme.errorContainer, backdropBlur = false),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
     ) {
         Row(
             modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
@@ -117,7 +122,7 @@ fun JamStationsList(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
+                    .background(glassContainerColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)))
                     .padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

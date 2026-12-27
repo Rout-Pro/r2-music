@@ -755,6 +755,26 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setFloatingIslandEnabled(enabled)
     }
 
+    fun setFloatingIslandScale(scale: Float) = launchSettingsAction("update floating island size") {
+        settingsPreferences.setFloatingIslandScale(scale)
+    }
+
+    fun setFloatingIslandOffsetXDp(offsetDp: Float) = launchSettingsAction("update floating island position") {
+        settingsPreferences.setFloatingIslandOffsetXDp(offsetDp)
+    }
+
+    fun setFloatingIslandOffsetYDp(offsetDp: Float) = launchSettingsAction("update floating island position") {
+        settingsPreferences.setFloatingIslandOffsetYDp(offsetDp)
+    }
+
+    fun setIslandOverlayEnabled(enabled: Boolean) = launchSettingsAction("update island overlay setting") {
+        settingsPreferences.setIslandOverlayEnabled(enabled)
+    }
+
+    fun resetFloatingIslandCustomization() = launchSettingsAction("reset floating island customization") {
+        settingsPreferences.resetFloatingIslandCustomization()
+    }
+
     fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
         settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
     }

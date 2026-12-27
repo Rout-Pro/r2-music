@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.stats
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -330,7 +332,7 @@ private fun SourcePill(
                 Icon(Icons.Rounded.ExpandMore, stringResource(R.string.stats_provider), Modifier.size(20.dp))
             }
         }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+        GlassDropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = {

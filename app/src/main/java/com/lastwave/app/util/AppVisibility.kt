@@ -5,6 +5,9 @@ import android.app.Application
 import android.os.Bundle
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Process-wide "is any LastWave screen on display" flag.
@@ -23,17 +26,24 @@ object AppVisibility {
     val isVisible: Boolean
         get() = startedActivities.get() > 0
 
+    private val _visibleFlow = MutableStateFlow(false)
+
+    /** [isVisible] as a flow, for the background island overlay switch-over. */
+    val visibleFlow: StateFlow<Boolean> = _visibleFlow.asStateFlow()
+
     fun install(application: Application) {
         if (!installed.compareAndSet(false, true)) return
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: Activity) {
                 startedActivities.incrementAndGet()
+                _visibleFlow.value = true
                 com.lastwave.app.diagnostics.SessionMarker.noteActivity(application, uiVisible = true)
             }
 
             override fun onActivityStopped(activity: Activity) {
                 // Never go negative if a callback is ever missed.
                 val left = startedActivities.updateAndGet { (it - 1).coerceAtLeast(0) }
+                _visibleFlow.value = left > 0
                 if (left == 0) {
                     com.lastwave.app.diagnostics.SessionMarker.noteActivity(application, uiVisible = false)
                 }

@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
@@ -698,7 +702,7 @@ fun SettingsScreen(
         GlassHeaderLayout(
             Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                .background(glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest))
                 .adaptiveContentWidth(maxWidth = 760.dp),
             header = { headerModifier, headerBackdrop ->
         ExpressiveHeader(
@@ -765,23 +769,6 @@ fun SettingsScreen(
                     when {
                         entry.id.startsWith("r2extras.") -> { onOpenR2Extras(); return@SettingsSearchResultsList }
                         entry.id.startsWith("room.") -> { onOpenJam(); return@SettingsSearchResultsList }
-                        entry.id.startsWith("island.") -> {
-                            runCatching {
-                                context.startActivity(
-                                    android.content.Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                        .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, "r2_island_live"),
-                                )
-                            }.onFailure {
-                                runCatching {
-                                    context.startActivity(
-                                        android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName),
-                                    )
-                                }
-                            }
-                            return@SettingsSearchResultsList
-                        }
                     }
                     activeTab = entry.parentTab.takeUnless { it == SettingsTab.ROOT }
                     activeScrobbler = when (entry.id.substringBefore('.')) {
@@ -828,7 +815,7 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+                    .background(glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLowest))
                     .safeHorizontalContentPadding(),
             ) {
                 when (tab) {
@@ -2108,6 +2095,9 @@ fun SettingsScreen(
                 }
             }
                         item {
+                IslandCustomizeSection(misc = misc, viewModel = viewModel)
+            }
+                        item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_canvas_enabled))
                     val canvasRowCount = if (misc.canvasEnabled) 4 else 2
@@ -3098,7 +3088,7 @@ fun SettingsScreen(
 
     // -- Clear-all-data confirm --
     if (state.showClearAllConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissClearAllConfirm,
             title = { Text(stringResource(R.string.dialog_clear_all_title)) },
             text = { Text(stringResource(R.string.dialog_clear_all_text)) },
@@ -3109,7 +3099,7 @@ fun SettingsScreen(
 
     // -- YouTube Music disconnect confirm --
     if (showYtDisconnectConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showYtDisconnectConfirm = false },
             title = { Text(stringResource(R.string.dialog_disconnect_yt_title)) },
             text = { Text(stringResource(R.string.dialog_disconnect_yt_text)) },
@@ -3156,7 +3146,7 @@ fun SettingsScreen(
 
     // -- Spotify disconnect confirm --
     if (showSpotifyDisconnectConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showSpotifyDisconnectConfirm = false },
             title = { Text(textContext.getString(R.string.set_disconnect_spotify)) },
             text = { Text(textContext.getString(R.string.spotify_disconnect_confirm)) },
@@ -3198,7 +3188,7 @@ fun SettingsScreen(
 
     // -- Restore confirm --
     if (state.showRestoreConfirm) {        val isPlaylistMirror = state.pendingRestoreKind == PendingRestoreKind.PLAYLIST_MIRROR
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissRestoreConfirm,
             title = { Text(if (isPlaylistMirror) textContext.getString(R.string.set_sync_playlist_json) else textContext.getString(R.string.set_restore_backup)) },
             text = {
@@ -3330,7 +3320,7 @@ fun SettingsScreen(
     // -- Enable Scrobbling password dialog --
     if (state.showSessionKeyDialog) {
         var password by remember { mutableStateOf("") }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissSessionKeyDialog,
             title = { Text(stringResource(R.string.set_scrobble_title)) },
             text = {
@@ -3764,7 +3754,7 @@ fun SettingsScreen(
                 Card(
                     shape = RoundedCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
                     modifier = Modifier
@@ -3787,7 +3777,7 @@ fun SettingsScreen(
                         ) {
                             Surface(
                                 shape = CircleShape,
-                                color = if (emphasized) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                color = if (emphasized) MaterialTheme.colorScheme.primaryContainer else glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
                                 modifier = Modifier.size(44.dp),
                             ) {
                                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {

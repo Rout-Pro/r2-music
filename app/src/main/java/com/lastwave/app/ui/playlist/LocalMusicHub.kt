@@ -5,6 +5,10 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -677,7 +681,7 @@ fun LocalMusicHub(
                                 }
                             }
 
-                            DropdownMenu(
+                            GlassDropdownMenu(
                                 expanded = showSortMenu,
                                 onDismissRequest = { showSortMenu = false },
                                 shape = RoundedCornerShape(20.dp),
@@ -1495,7 +1499,7 @@ fun LocalMusicHub(
     // Create Offline Playlist Dialog
     if (showCreatePlaylistDialog) {
         var nameInput by remember { mutableStateOf("") }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = {
                 showCreatePlaylistDialog = false
                 createPlaylistSeedTracks = emptyList()
@@ -1539,7 +1543,7 @@ fun LocalMusicHub(
     // Rename Offline Playlist Dialog
     renamingPlaylist?.let { target ->
         var nameInput by remember(target.id) { mutableStateOf(target.name) }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { renamingPlaylist = null },
             title = { Text(stringResource(R.string.local_rename_playlist)) },
             text = {
@@ -1572,7 +1576,7 @@ fun LocalMusicHub(
 
     // Delete Offline Playlist Confirmation
     deletingPlaylist?.let { target ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { deletingPlaylist = null },
             title = { Text(stringResource(R.string.local_delete_playlist)) },
             text = { Text(stringResource(R.string.local_delete_playlist_confirm, target.name)) },

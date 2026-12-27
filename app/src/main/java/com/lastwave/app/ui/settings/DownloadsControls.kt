@@ -2,6 +2,10 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
@@ -133,7 +137,7 @@ internal fun DownloadTabBar(
 ) {
     val tabs = DownloadTab.entries
     val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
         checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -263,7 +267,7 @@ internal fun DownloadFilterControls(
                     )
                 }
 
-                DropdownMenu(
+                GlassDropdownMenu(
                     expanded = sortMenuExpanded,
                     onDismissRequest = { sortMenuExpanded = false },
                 ) {
@@ -327,7 +331,7 @@ internal fun DownloadFilterControls(
         // Filter chips for Songs tab
         if (selectedTab == DownloadTab.SONGS) {
             val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,

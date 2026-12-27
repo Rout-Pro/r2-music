@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -141,7 +143,7 @@ fun ExternalPlaylistImportScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .background(glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest))
                     .padding(4.dp),
             ) {
                 Box(
@@ -196,7 +198,7 @@ fun ExternalPlaylistImportScreen(
                         item {
                             Card(
                                 shape = RoundedCornerShape(22.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
@@ -376,7 +378,7 @@ fun ExternalPlaylistImportScreen(
                                         viewModel.selectUserPlaylist(pl)
                                     },
                                     shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                                    colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Row(
@@ -394,7 +396,7 @@ fun ExternalPlaylistImportScreen(
                                             Surface(
                                                 modifier = Modifier.size(44.dp),
                                                 shape = RoundedCornerShape(10.dp),
-                                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
                                                     Icon(
@@ -454,7 +456,7 @@ fun ExternalPlaylistImportScreen(
                     item {
                         Card(
                             shape = RoundedCornerShape(22.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                            colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
                             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -606,7 +608,7 @@ fun ExternalPlaylistImportScreen(
         ) {
           Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             matchProgress?.takeIf { state.isImporting }?.let { progress ->
-                Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                Surface(shape = RoundedCornerShape(16.dp), color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     ImportProgressBar(progress, Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
                 }
             }
@@ -674,7 +676,7 @@ private fun PreviewSummaryCard(
 ) {
     Card(
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -751,7 +753,7 @@ private fun ExternalTrackRowCard(
 ) {
     Card(
         shape = groupShape(position),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {

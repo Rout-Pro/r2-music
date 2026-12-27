@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
 import com.lastwave.app.R
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.selection.selectable
@@ -451,6 +453,51 @@ internal fun AudioControlsSheet(
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
+                }
+            }
+
+            // Quick sound pills: one-tap Bass Boost / Concert Hall presets
+            // (same Mixer presets, no need to open the full Mixer sheet).
+            val fxState by com.lastwave.app.playback.R2FxSettings.state.collectAsStateWithLifecycle()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                listOf("Bass Boost", "Concert").forEach { preset ->
+                    val active = fxState.preset == preset
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = if (active) {
+                            MaterialTheme.colorScheme.primary
+                        } else if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .clickable {
+                                haptics.performHapticFeedback(
+                                    androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress,
+                                )
+                                com.lastwave.app.playback.R2FxSettings.applyPreset(
+                                    if (active) "Flat" else preset,
+                                )
+                            },
+                    ) {
+                        Text(
+                            text = if (preset == "Concert") "Concert Hall" else preset,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (active) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onSurface
+                            },
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            modifier = Modifier.padding(vertical = 12.dp),
+                        )
+                    }
                 }
             }
 
@@ -1019,7 +1066,7 @@ internal fun AudioControlsSheet(
                                     Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
-                            DropdownMenu(expanded = engineMenuExpanded, onDismissRequest = { engineMenuExpanded = false }) {
+                            GlassDropdownMenu(expanded = engineMenuExpanded, onDismissRequest = { engineMenuExpanded = false }) {
                                 MusicHapticsEngineMode.entries.forEach { engine ->
                                     DropdownMenuItem(
                                         text = { Text(engine.displayLabel()) },

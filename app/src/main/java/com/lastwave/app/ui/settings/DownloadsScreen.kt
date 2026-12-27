@@ -2,6 +2,10 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.ui.graphics.Color
@@ -333,7 +337,7 @@ fun DownloadsScreen(
                         ) {
                             Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.dl_options_cd))
                         }
-                        DropdownMenu(
+                        GlassDropdownMenu(
                             expanded = showOptionsMenu,
                             onDismissRequest = { showOptionsMenu = false },
                         ) {
@@ -700,7 +704,7 @@ fun DownloadsScreen(
 
     // Delete single track dialog
     trackToDelete?.let { track ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { trackToDelete = null },
             title = { Text(stringResource(R.string.dl_delete_title, track.title)) },
             text = {
@@ -737,7 +741,7 @@ fun DownloadsScreen(
 
     // Clear history only confirm
     if (showClearHistoryConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
             title = { Text(stringResource(R.string.dl_clear_history_title)) },
             text = { Text(stringResource(R.string.dl_clear_history, storageNoun)) },
@@ -759,7 +763,7 @@ fun DownloadsScreen(
 
     // Clear all files confirm
     if (showClearAllConfirm) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showClearAllConfirm = false },
             title = { Text(stringResource(R.string.dl_delete_all_title)) },
             text = { Text(stringResource(R.string.dl_delete_all, tracks.size, storageNoun, totalSizeText)) },

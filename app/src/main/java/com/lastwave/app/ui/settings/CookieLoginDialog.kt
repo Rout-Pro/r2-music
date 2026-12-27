@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,7 +47,7 @@ fun CookieLoginDialog(
     var errorText by remember { mutableStateOf<String?>(null) }
     val clipboardManager = LocalClipboardManager.current
 
-    AlertDialog(
+    GlassAlertDialog(
         onDismissRequest = { if (!isConnecting) onDismiss() },
         shape = RoundedCornerShape(28.dp),
         icon = {

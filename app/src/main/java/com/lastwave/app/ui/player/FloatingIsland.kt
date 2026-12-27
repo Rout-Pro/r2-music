@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -157,14 +158,23 @@ fun BoxScope.FloatingIsland(
     repeatMode: Int,
     isLiked: Boolean,
     progressState: StateFlow<PlaybackProgressState>,
+    /** User size multiplier from Settings -> Floating Island (0.7..1.4). */
+    islandScale: Float = 1f,
+    /** User horizontal offset from centre, dp (negative = left). */
+    islandOffsetXDp: Float = 0f,
+    /** User vertical offset below the camera-area anchor, dp. */
+    islandOffsetYDp: Float = 0f,
     onTogglePlayPause: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     onSeek: (Long) -> Unit,
     onToggleLike: () -> Unit,
     onCycleRepeat: () -> Unit,
+    /** Overlay window sizing hook; the in-app island leaves this unset. */
+    onExpandedChange: (Boolean) -> Unit = {},
 ) {
     var expanded by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) { onExpandedChange(expanded) }
     // A track change keeps the island as-is; losing the track unmounts it
     // in PlayerHost, which also resets this state for the next track.
     BackHandler(enabled = expanded) { expanded = false }
@@ -330,16 +340,25 @@ fun BoxScope.FloatingIsland(
     }
 
     val configuration = LocalConfiguration.current
-    val cardWidth = min(364, configuration.screenWidthDp - 24).dp
+    // Customize (Settings -> Floating Island): the whole island scales as one
+    // piece — interior layout is drawn at its original size and transformed,
+    // so nothing inside distorts. Widths stay inside the screen.
+    val scale = islandScale.coerceIn(0.7f, 1.4f)
+    val baseCardWidthDp = min(364, configuration.screenWidthDp - 24)
+    val cardWidthDp = min(baseCardWidthDp * scale, (configuration.screenWidthDp - 12).toFloat())
+    val cardScale = cardWidthDp / baseCardWidthDp
+    val pillWidthDp = min(196f * scale, (configuration.screenWidthDp - 12).toFloat())
+    val pillScale = pillWidthDp / 196f
+    val cardWidth = cardWidthDp.dp
     val sizeSpec = if (expanded) tween<androidx.compose.ui.unit.Dp>(560, easing = ExpandEasing)
     else tween<androidx.compose.ui.unit.Dp>(520, easing = CollapseEasing)
     val islandWidth by animateDpAsState(
-        targetValue = if (expanded) cardWidth else 196.dp,
+        targetValue = if (expanded) cardWidth else pillWidthDp.dp,
         animationSpec = sizeSpec,
         label = "islandWidth",
     )
     val islandHeight by animateDpAsState(
-        targetValue = if (expanded) 222.dp else 38.dp,
+        targetValue = if (expanded) (222f * cardScale).dp else (38f * pillScale).dp,
         animationSpec = sizeSpec,
         label = "islandHeight",
     )
@@ -371,6 +390,7 @@ fun BoxScope.FloatingIsland(
             .align(Alignment.TopCenter)
             .zIndex(200f)
             .padding(top = topOffset)
+            .offset(x = islandOffsetXDp.dp, y = islandOffsetYDp.dp)
             .width(islandWidth)
             .height(islandHeight)
             .graphicsLayer {
@@ -436,12 +456,13 @@ fun BoxScope.FloatingIsland(
                 flow = flow,
                 frameTick = { frameTick },
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.Center)
+                    .size(width = 196.dp, height = 38.dp)
                     .graphicsLayer {
                         alpha = pillAlpha
-                        val scale = 0.92f + 0.08f * pillAlpha
-                        scaleX = scale
-                        scaleY = scale
+                        val s = pillScale * (0.92f + 0.08f * pillAlpha)
+                        scaleX = s
+                        scaleY = s
                     },
             )
         }
@@ -462,12 +483,13 @@ fun BoxScope.FloatingIsland(
                 onToggleLike = onToggleLike,
                 onCycleRepeat = onCycleRepeat,
                 modifier = Modifier
-                    .fillMaxSize()
+                    .align(Alignment.Center)
+                    .size(width = baseCardWidthDp.dp, height = 222.dp)
                     .graphicsLayer {
                         alpha = cardAlpha
-                        val scale = 0.94f + 0.06f * cardAlpha
-                        scaleX = scale
-                        scaleY = scale
+                        val s = cardScale * (0.94f + 0.06f * cardAlpha)
+                        scaleX = s
+                        scaleY = s
                         translationY = -6.dp.toPx() * (1f - cardAlpha)
                     },
             )

@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import com.lastwave.app.ui.common.ExplicitTitle
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -845,7 +847,7 @@ internal fun QueuePanel(
                     ?: "${state.current?.title.orEmpty()} Mix".trim(),
             )
         }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showSaveQueueDialog = false },
             title = { Text(stringResource(com.lastwave.app.R.string.queue_save_title)) },
             text = {
@@ -876,7 +878,7 @@ internal fun QueuePanel(
     }
 
     if (showClearQueueDialog) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { showClearQueueDialog = false },
             title = { Text(stringResource(com.lastwave.app.R.string.queue_clear_title)) },
             text = { Text(stringResource(com.lastwave.app.R.string.queue_clear_message)) },

@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.GlassDropdownMenu
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -304,7 +308,7 @@ fun PlaylistScreen(
                                     )
                                 }
                             }
-                            DropdownMenu(
+                            GlassDropdownMenu(
                                 expanded = sortMenuExpanded,
                                 onDismissRequest = { sortMenuExpanded = false },
                                 shape = RoundedCornerShape(22.dp),
@@ -691,7 +695,7 @@ fun PlaylistScreen(
         }
 
         if (showMultipleDeleteConfirm) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { showMultipleDeleteConfirm = false },
                 title = { Text(stringResource(R.string.pl_delete_multi_title)) },
                 text = { Text(stringResource(R.string.pl_delete_multi_text, selectedPlaylists.size)) },
@@ -749,7 +753,7 @@ fun PlaylistScreen(
 
     // ── Delete confirm dialog ──
     if (state.deleteConfirmForPlaylistId != null) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissDeleteConfirm,
             title = { Text(stringResource(R.string.pl_delete_single_title)) },
             text = { Text(stringResource(R.string.pl_delete_undone)) },
@@ -761,7 +765,7 @@ fun PlaylistScreen(
     // ── Delete-scrobble authorization-required dialog ──
     if (state.createDialogVisible) {
         var title by remember(state.createDialogVisible) { mutableStateOf("") }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissCreateDialog,
             title = { Text(stringResource(R.string.pl_create_title)) },
             text = {
@@ -782,7 +786,7 @@ fun PlaylistScreen(
     state.renamePlaylistId?.let { playlistId ->
         val playlist = state.playlists.firstOrNull { it.id == playlistId }
         var title by remember(playlistId) { mutableStateOf(playlist?.title.orEmpty()) }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissRename,
             title = { Text(stringResource(R.string.pl_rename_title)) },
             text = {
@@ -802,7 +806,7 @@ fun PlaylistScreen(
 
     coverEditorPlaylistId?.let { playlistId ->
         state.playlists.firstOrNull { it.id == playlistId }?.let { playlist ->
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { coverEditorPlaylistId = null },
                 title = { Text(stringResource(R.string.pl_cover_title)) },
                 text = {
@@ -853,7 +857,7 @@ fun PlaylistScreen(
     }
 
     if (state.deleteScrobbleAuthRequired) {
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = viewModel::dismissDeleteScrobbleAuthRequired,
             title = { Text(stringResource(R.string.pl_scrobble_auth_title)) },
             text = { Text(stringResource(R.string.pl_scrobble_auth_text)) },
@@ -863,7 +867,7 @@ fun PlaylistScreen(
 
     renamingOfflinePlaylist?.let { target ->
         var title by remember(target.id) { mutableStateOf(target.name) }
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { renamingOfflinePlaylist = null },
             title = { Text(stringResource(R.string.local_rename_playlist)) },
             text = {
@@ -890,7 +894,7 @@ fun PlaylistScreen(
     }
 
     deletingOfflinePlaylist?.let { target ->
-        AlertDialog(
+        GlassAlertDialog(
             onDismissRequest = { deletingOfflinePlaylist = null },
             title = { Text(stringResource(R.string.local_delete_playlist)) },
             text = { Text(stringResource(R.string.pl_delete_undone)) },

@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassAlertDialog
+
 import android.annotation.SuppressLint
 import android.content.ClipboardManager
 import android.content.Context
@@ -258,7 +262,7 @@ fun SpotifyLoginScreen(
                     FilledTonalIconButton(
                         onClick = { showManualDialog = true },
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHighest),
                         ),
                     ) {
                         Icon(
@@ -461,7 +465,7 @@ fun SpotifyLoginScreen(
                 if (hasError) {
                     Surface(
                         modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerHigh),
                     ) {
                         Column(
                             modifier = Modifier
@@ -512,7 +516,7 @@ fun SpotifyLoginScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
+                color = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
             ) {
                 Row(
                     modifier = Modifier
@@ -569,7 +573,7 @@ fun SpotifyLoginScreen(
         }
 
         if (showManualDialog) {
-            AlertDialog(
+            GlassAlertDialog(
                 onDismissRequest = { showManualDialog = false },
                 title = { Text("Manual sp_dc Entry") },
                 text = {

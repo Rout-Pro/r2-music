@@ -5,6 +5,8 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -756,7 +758,7 @@ internal fun LocalSourcesBottomSheet(
     onForgetFolder: (Uri) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),

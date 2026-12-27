@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.common.glassCard
+
+import com.lastwave.app.ui.common.glassContainerColor
+
 import android.content.Intent
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
@@ -402,9 +406,10 @@ fun JamScreen(
                         // Error message banner
                         uiState.errorMessage?.let { error ->
                             Card(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth()
+                                    .glassCard(RoundedCornerShape(14.dp), MaterialTheme.colorScheme.errorContainer, backdropBlur = false),
                                 shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                             ) {
                                 Text(
                                     text = error,
@@ -418,11 +423,10 @@ fun JamScreen(
                         // Advanced Server URL Settings (Collapsed by default)
                         AnimatedVisibility(visible = showAdvancedServer) {
                             Card(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth()
+                                    .glassCard(RoundedCornerShape(16.dp), MaterialTheme.colorScheme.surfaceVariant, backdropBlur = false),
                                 shape = RoundedCornerShape(16.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                                ),
+                                colors = CardDefaults.cardColors(containerColor = Color.Transparent),
                             ) {
                                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(text = "Sync Server Address", fontWeight = FontWeight.Bold, fontSize = 13.sp)
@@ -899,7 +903,7 @@ fun JamScreen(
                                                             bottomStart = if (isMe) 14.dp else 2.dp,
                                                             bottomEnd = if (isMe) 2.dp else 14.dp,
                                                         ),
-                                                        color = if (isMe) jamAccent else MaterialTheme.colorScheme.surfaceVariant,
+                                                        color = if (isMe) jamAccent else glassContainerColor(MaterialTheme.colorScheme.surfaceVariant),
                                                         modifier = Modifier.weight(1f, fill = false),
                                                     ) {
                                                         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
@@ -932,8 +936,14 @@ fun JamScreen(
 
                                 // Minimalist floating pill chat input
                                 Surface(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = MaterialTheme.colorScheme.surface,
+                                    modifier = Modifier.fillMaxWidth()
+                                        .glassCard(
+                                            RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                                            MaterialTheme.colorScheme.surface,
+                                            backdropBlur = false,
+                                        ),
+                                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+                                    color = Color.Transparent,
                                     shadowElevation = 4.dp,
                                 ) {
                                     Row(

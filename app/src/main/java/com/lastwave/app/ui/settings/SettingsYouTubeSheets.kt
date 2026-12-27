@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.common.glassContainerColor
+
+import com.lastwave.app.ui.common.GlassModalBottomSheet
+
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -382,11 +386,11 @@ internal fun YouTubeLibraryVisibilitySheet(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val allShown = playlists.isNotEmpty() && playlists.all { it.id !in hiddenIds }
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Column(
             modifier = Modifier
@@ -441,7 +445,7 @@ internal fun YouTubeLibraryVisibilitySheet(
                                 onSetVisible(playlist.id, !isShown)
                             },
                             shape = RoundedCornerShape(16.dp),
-                            color = if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                            color = if (isShown) MaterialTheme.colorScheme.surfaceContainerHigh else glassContainerColor(MaterialTheme.colorScheme.surfaceContainer),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
@@ -503,11 +507,11 @@ internal fun SyncPlaylistsSheet(
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val allSelected = playlists.isNotEmpty() && (syncedIds == null || (playlists.all { it.id in syncedIds } && syncedIds.isNotEmpty()))
 
-    ModalBottomSheet(
+    GlassModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        containerColor = glassContainerColor(MaterialTheme.colorScheme.surfaceContainerLow),
         dragHandle = {
             Surface(
                 shape = RoundedCornerShape(50),
@@ -581,7 +585,7 @@ internal fun SyncPlaylistsSheet(
                                 onToggleSync(playlist.id, !isChecked)
                             },
                             shape = RoundedCornerShape(16.dp),
-                            color = if (isChecked) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer,
+                            color = if (isChecked) MaterialTheme.colorScheme.surfaceContainerHigh else glassContainerColor(MaterialTheme.colorScheme.surfaceContainer),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             Row(
