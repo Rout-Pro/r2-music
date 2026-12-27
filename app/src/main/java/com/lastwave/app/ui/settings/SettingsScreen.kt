@@ -1564,7 +1564,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 11) { index, position ->
+                    SettingsGroup(rowCount = 8) { index, position ->
                         when (index) {
                             0 -> ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
@@ -1579,45 +1579,6 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.app_icon"),
                             )
                             2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.AutoAwesome,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_lastwave_theme),
-                                subtitle = stringResource(R.string.settings_lastwave_theme_sub),
-                                checked = theme?.isLastWaveTheme ?: false,
-                                onCheckedChange = viewModel::setLastWaveTheme,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.lastwave_theme"),
-                            )
-                            3 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Contrast,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.settings_amoled),
-                                subtitle = stringResource(R.string.settings_amoled_sub),
-                                checked = theme?.amoled ?: false,
-                                enabled = theme?.themeMode != ThemeMode.LIGHT,
-                                onCheckedChange = viewModel::setAmoled,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.amoled"),
-                            )
-                            4 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Palette,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_dynamic_color),
-                                subtitle = stringResource(R.string.settings_dynamic_color_sub),
-                                checked = theme?.mode == AccentMode.DYNAMIC && !(theme?.isLastWaveTheme ?: false),
-                                onCheckedChange = { enabled ->
-                                    if (enabled && (theme?.isLastWaveTheme == true)) {
-                                        viewModel.setLastWaveTheme(false)
-                                    }
-                                    viewModel.setAccentMode(if (enabled) AccentMode.DYNAMIC else AccentMode.MANUAL)
-                                },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.dynamic_color"),
-                            )
-                            5 -> SettingsToggleCard(
                                 icon = Icons.Rounded.BubbleChart,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1628,7 +1589,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_glass"),
                             )
-                            6 -> SettingsToggleCard(
+                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1644,7 +1605,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             )
-                            7 -> SettingsToggleCard(
+                            4 -> SettingsToggleCard(
                                 icon = Icons.Rounded.BlurOn,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1660,7 +1621,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_tabs_nav_bar"),
                             )
-                            8 -> SettingsToggleCard(
+                            5 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1671,13 +1632,13 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             )
-                            9 -> AppFontSelectorCard(
+                            6 -> AppFontSelectorCard(
                                 currentFont = misc.appFont,
                                 onSelectFont = viewModel::setAppFont,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             )
-                            10 -> SettingsToggleCard(
+                            7 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1692,24 +1653,6 @@ fun SettingsScreen(
                     }
                 }
             }
-
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(stringResource(R.string.settings_section_accent))
-                                SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
-                                        icon = Icons.Rounded.ColorLens,
-                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        title = textContext.getString(R.string.set_accent_color_label),
-                                        subtitle = textContext.getString(R.string.set_color_sub, (theme?.accentColorHex ?: "#006B58").toString()),
-                                        onClick = { activeTab = SettingsTab.ACCENT },
-                                        position = position,
-                                        isHighlighted = highlightedSettingId == "appearance.accent_preset",
-                                    )
-                                }
-                            }
-                        }
 
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -2025,7 +1968,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_bg_and_colors))
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 4) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Palette,
@@ -2051,17 +1994,6 @@ fun SettingsScreen(
                                 position = position,
                             )
                             2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.ColorLens,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.settings_dynamic_now_playing),
-                                subtitle = stringResource(R.string.settings_dynamic_now_playing_sub),
-                                checked = misc.dynamicNowPlayingEnabled,
-                                onCheckedChange = viewModel::setDynamicNowPlaying,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.dynamic_now_playing"),
-                            )
-                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Waves,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
