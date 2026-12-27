@@ -177,7 +177,7 @@ internal class IslandOverlayController(private val service: MusicPlaybackService
         val settings = input.settings
         val state = input.state
         val isLiked = service.trackLikeController.isLiked(track, input.likedKeys)
-        val backOwner = owner ?: currentBackOwner
+        val backOwner = owner ?: currentBackOwner ?: return
         view.setContent {
             CompositionLocalProvider(
                 LocalArtworkViewModel provides artworkViewModel,
