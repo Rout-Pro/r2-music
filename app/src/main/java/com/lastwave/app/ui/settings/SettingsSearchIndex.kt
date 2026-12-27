@@ -604,10 +604,10 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.theme_mode",
-                    title = "Theme Mode",
-                    subtitle = "Select System default, Light theme, or Dark theme",
+                    title = "Theme",
+                    subtitle = "White, Dark or Auto",
                     keywords = listOf(
-                        "theme", "dark mode", "light mode", "system theme", "night mode", "day mode",
+                        "theme", "white", "dark", "auto", "dark mode", "light mode", "system theme", "night mode", "day mode", "zen", "accent", "amoled", "dynamic color",
                         "appearance", "color scheme", "style"
                     ),
                     icon = Icons.Rounded.Contrast,
@@ -636,40 +636,6 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "appearance.lastwave_theme",
-                    title = "R2 Music Signature Theme",
-                    subtitle = "Bespoke logo palette with Electric Lime and Obsidian Teal",
-                    keywords = listOf(
-                        "lastwave theme", "brand theme", "special theme", "logo theme", "lime",
-                        "teal", "obsidian", "electric lime", "iconic theme", "brand colors"
-                    ),
-                    icon = Icons.Rounded.AutoAwesome,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "appearance.amoled",
-                    title = "Pure Black AMOLED",
-                    subtitle = "Pitch black surfaces for OLED and AMOLED screens to save battery",
-                    keywords = listOf(
-                        "amoled", "oled", "pure black", "pitch black", "true black", "battery saver",
-                        "dark mode", "contrast"
-                    ),
-                    icon = Icons.Rounded.Contrast,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
                     id = "appearance.legacy_track_menu",
                     title = "Use Classic Song Menu",
                     subtitle = "Use the classic card-based song options menu instead of the redesigned sheet",
@@ -681,23 +647,6 @@ object SettingsSearchIndex {
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Navigation & menus",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "appearance.dynamic_color",
-                    title = "Dynamic Color (Material You)",
-                    subtitle = "Match UI accent colors to wallpaper and system palette",
-                    keywords = listOf(
-                        "dynamic color", "material you", "monet", "wallpaper color", "system colors",
-                        "adaptive color", "android 12 color"
-                    ),
-                    icon = Icons.Rounded.Palette,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -755,23 +704,6 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "appearance.dynamic_now_playing",
-                    title = "Dynamic Now Playing Screen",
-                    subtitle = "Adaptive color background on the now playing screen driven by album art",
-                    keywords = listOf(
-                        "dynamic now playing", "player screen", "adaptive background", "album art color",
-                        "gradient player", "now playing theme", "cover art color"
-                    ),
-                    icon = Icons.Rounded.Album,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.NOW_PLAYING,
-                    section = "Now Playing",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
                     id = "appearance.app_font",
                     title = "App Font",
                     subtitle = "Choose from 20 bundled fonts with live preview",
@@ -822,23 +754,6 @@ object SettingsSearchIndex {
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
                     type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "appearance.accent_preset",
-                    title = "Accent Color & Palette",
-                    subtitle = "Pick presets, monochrome palette, or custom color wheel",
-                    keywords = listOf(
-                        "accent", "color", "palette", "monochrome", "color wheel", "hex",
-                        "custom color", "theme color", "tint"
-                    ),
-                    icon = Icons.Rounded.Palette,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Accent Color",
-                    type = EntryType.ACCENT_PICKER,
                 )
             )
             add(
