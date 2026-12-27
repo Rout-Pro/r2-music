@@ -431,36 +431,37 @@ internal fun ThemeModeSelectorCard(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.settings_theme_mode),
+                        "Theme",
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        stringResource(R.string.settings_theme_mode_sub),
+                        "White, Dark or Auto · R2 Music liquid glass",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
             Spacer(Modifier.height(14.dp))
+            // Zen: White / Dark / Auto only. Auto follows the system.
             val items = listOf(
-                ConnectedButtonItem(stringResource(R.string.theme_mode_system), Icons.Rounded.BrightnessAuto),
-                ConnectedButtonItem(stringResource(R.string.theme_mode_light), Icons.Rounded.LightMode),
-                ConnectedButtonItem(stringResource(R.string.theme_mode_dark), Icons.Rounded.DarkMode),
+                ConnectedButtonItem("White", Icons.Rounded.LightMode),
+                ConnectedButtonItem("Dark", Icons.Rounded.DarkMode),
+                ConnectedButtonItem("Auto", Icons.Rounded.BrightnessAuto),
             )
             val selectedIdx = when (currentThemeMode) {
-                ThemeMode.SYSTEM -> 0
-                ThemeMode.LIGHT -> 1
-                ThemeMode.DARK -> 2
+                ThemeMode.LIGHT -> 0
+                ThemeMode.DARK -> 1
+                ThemeMode.SYSTEM -> 2
             }
             ConnectedButtonGroup(
                 items = items,
                 selectedIndex = selectedIdx,
                 onSelect = { idx ->
                     val mode = when (idx) {
-                        0 -> ThemeMode.SYSTEM
-                        1 -> ThemeMode.LIGHT
-                        else -> ThemeMode.DARK
+                        0 -> ThemeMode.LIGHT
+                        1 -> ThemeMode.DARK
+                        else -> ThemeMode.SYSTEM
                     }
                     onSelectThemeMode(mode)
                 },
