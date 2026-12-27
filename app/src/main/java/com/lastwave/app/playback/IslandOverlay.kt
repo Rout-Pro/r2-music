@@ -195,6 +195,7 @@ internal class IslandOverlayController(private val service: MusicPlaybackService
                         // applying it inside too would double the offset.
                         islandOffsetXDp = 0f,
                         islandOffsetYDp = settings.floatingIslandOffsetYDp,
+                        applyCameraHorizontalShift = false,
                         onExpandedChange = { isExpanded ->
                             if (expanded != isExpanded) {
                                 expanded = isExpanded
@@ -220,14 +221,45 @@ internal class IslandOverlayController(private val service: MusicPlaybackService
 
     private var currentBackOwner: OverlayOwner? = null
 
+    /** Punch-hole camera rect in display pixels, or null when unknown. */
+    private fun cutoutRect(): android.graphics.Rect? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return null
+        val windowManager = service.getSystemService(Context.WINDOW_SERVICE)
+            as? WindowManager ?: return null
+        val rects = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                windowManager.currentWindowMetrics.windowInsets.displayCutout
+                    ?.boundingRects
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay.cutout?.boundingRects
+            }
+        }.getOrNull().orEmpty()
+        return rects.filter { it.top <= it.height() * 2 }.minByOrNull { it.top }
+    }
+
     private fun layoutParams(): WindowManager.LayoutParams {
         val density = service.resources.displayMetrics.density
         val screenWidthDp = service.resources.displayMetrics.widthPixels / density
         val cardWidthDp = minOf(364f * lastScale, screenWidthDp - 12f)
-        val islandHeightDp = if (expanded) 222f * lastScale else 38f * lastScale
-        // Status-bar anchor + user offset + island + a little breathing room
-        // for the expand spring overshoot.
-        val heightDp = 48f + lastOffsetYDp.coerceAtLeast(0f) + islandHeightDp + 28f
+        val islandHeightDp = if (expanded) 248f * lastScale else 38f * lastScale
+        // Camera anchor (same as in-app): pill centres on the punch-hole;
+        // user offsets apply on top. Height covers anchor + offset + island
+        // + breathing room for the expand spring overshoot.
+        val rect = cutoutRect()
+        val anchorTopDp = if (rect != null && rect.height() > 0) {
+            (rect.exactCenterY() / density - 19f * lastScale).coerceAtLeast(2f)
+        } else {
+            6f
+        }
+        val cameraShiftDp = if (rect != null && rect.height() > 0) {
+            (rect.exactCenterX() -
+                service.resources.displayMetrics.widthPixels / 2f) / density
+        } else {
+            0f
+        }
+        val heightDp = anchorTopDp + lastOffsetYDp.coerceAtLeast(0f) +
+            islandHeightDp + 28f
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         } else {
@@ -245,7 +277,7 @@ internal class IslandOverlayController(private val service: MusicPlaybackService
             PixelFormat.TRANSLUCENT,
         ).apply {
             gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
-            x = (lastOffsetXDp * density).roundToInt()
+            x = ((cameraShiftDp + lastOffsetXDp) * density).roundToInt()
             y = 0
             if (Build.VERSION.SDK_INT >= 30) {
                 layoutInDisplayCutoutMode =

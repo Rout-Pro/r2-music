@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
+import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Lock
@@ -41,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -142,6 +144,23 @@ fun R2ExtrasScreen(
             item { LyricsTranslateCard(viewModel) }
 
             item { PlaylistLockCard(viewModel) }
+
+            item { RecentlyDeletedCard(viewModel) }
+
+            item {
+                ExtrasCard(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = "Concert finder",
+                    subtitle = "Live shows near you",
+                ) {
+                    Text(
+                        "NOT CONFIGURED: R2 Music has no concert data source yet, " +
+                            "so no shows are shown instead of fake listings.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             item { SmartPlaylistCard(viewModel) }
 
@@ -611,7 +630,7 @@ private fun PlaylistLockCard(viewModel: R2ExtrasViewModel) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        playlists.take(15).forEach { playlist ->
+        playlists.forEach { playlist ->
             val locked = remember(playlist.id, refresh) {
                 R2ExtrasStore.isPlaylistLocked(context, playlist.id)
             }
@@ -651,11 +670,18 @@ private fun PlaylistLockCard(viewModel: R2ExtrasViewModel) {
             playlistTitle = title,
             alreadyLocked = R2ExtrasStore.isPlaylistLocked(context, playlistId),
             onDismiss = { pinTarget = null },
-            onSetPin = { pin ->
-                R2ExtrasStore.setPlaylistPin(context, playlistId, pin)
-                refresh++
-                pinTarget = null
-                Toast.makeText(context, "Playlist locked", Toast.LENGTH_SHORT).show()
+            onSetPin = { currentPin, pin ->
+                if (R2ExtrasStore.isPlaylistLocked(context, playlistId) &&
+                    !R2ExtrasStore.checkPlaylistPin(context, playlistId, currentPin)
+                ) {
+                    false
+                } else {
+                    R2ExtrasStore.setPlaylistPin(context, playlistId, pin)
+                    refresh++
+                    pinTarget = null
+                    Toast.makeText(context, "Playlist locked", Toast.LENGTH_SHORT).show()
+                    true
+                }
             },
             onRemovePin = { currentPin ->
                 if (R2ExtrasStore.checkPlaylistPin(context, playlistId, currentPin)) {
@@ -677,9 +703,10 @@ private fun PlaylistPinDialog(
     playlistTitle: String,
     alreadyLocked: Boolean,
     onDismiss: () -> Unit,
-    onSetPin: (String) -> Unit,
+    onSetPin: (String, String) -> Boolean,
     onRemovePin: (String) -> Boolean,
 ) {
+    var currentPin by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
     var confirm by remember { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -695,6 +722,19 @@ private fun PlaylistPinDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Spacer(Modifier.height(12.dp))
+                if (alreadyLocked) {
+                    OutlinedTextField(
+                        value = currentPin,
+                        onValueChange = { currentPin = it.filter(Char::isDigit).take(8) },
+                        label = { Text("Current PIN") },
+                        singleLine = true,
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Spacer(Modifier.height(10.dp))
+                }
                 OutlinedTextField(
                     value = pin,
                     onValueChange = { pin = it.filter(Char::isDigit).take(8) },
@@ -723,7 +763,7 @@ private fun PlaylistPinDialog(
                 if (alreadyLocked) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "To remove the lock instead, type the current PIN above and tap Remove lock.",
+                        "To remove the lock instead, tap Remove lock.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -735,7 +775,7 @@ private fun PlaylistPinDialog(
                 when {
                     pin.length < 4 -> error = "PIN must be at least 4 digits"
                     pin != confirm -> error = "PINs do not match"
-                    else -> onSetPin(pin)
+                    !onSetPin(currentPin, pin) -> error = "Current PIN is wrong"
                 }
             }) { Text("Save PIN", fontWeight = FontWeight.Bold) }
         },
@@ -743,7 +783,7 @@ private fun PlaylistPinDialog(
             Row {
                 if (alreadyLocked) {
                     TextButton(onClick = {
-                        if (!onRemovePin(pin)) error = "Current PIN is wrong"
+                        if (!onRemovePin(currentPin)) error = "Current PIN is wrong"
                     }) { Text("Remove lock") }
                 }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
@@ -809,6 +849,48 @@ fun PlaylistLockGate(playlistId: Long, onBack: () -> Unit, content: @Composable 
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Unlock playlist") }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Recently deleted playlists (30-day restore)
+// ---------------------------------------------------------------------------
+
+@Composable
+private fun RecentlyDeletedCard(viewModel: R2ExtrasViewModel) {
+    val deleted by viewModel.recentlyDeleted.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.loadRecentlyDeleted() }
+    ExtrasCard(
+        icon = Icons.Rounded.DeleteOutline,
+        title = "Recently deleted",
+        subtitle = "Deleted playlists stay here for 30 days",
+    ) {
+        if (deleted.isEmpty()) {
+            Text(
+                "Nothing deleted recently.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        deleted.forEach { playlist ->
+            Row(
+                Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    playlist.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    maxLines = 1,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { viewModel.restoreDeleted(playlist.id) }) {
+                    Text("Restore", fontWeight = FontWeight.Bold)
+                }
+                TextButton(onClick = { viewModel.permanentlyDelete(playlist.id) }) {
+                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                }
+            }
         }
     }
 }

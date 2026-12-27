@@ -263,13 +263,23 @@ data class MiscSettings(
     val floatingIslandEnabled: Boolean = true,
     /** Island size multiplier (Settings -> Floating Island). 1 = original size. */
     val floatingIslandScale: Float = 1f,
-    /** Island horizontal offset from screen centre, in dp (negative = left). */
+    /** Island horizontal offset from the camera centre, in dp (negative = left).
+     *  v2 keys: v2.6.1 re-anchored the island on the punch-hole camera, so
+     *  old offsets (from below the status bar) reset to the camera default. */
     val floatingIslandOffsetXDp: Float = 0f,
-    /** Island vertical offset below its camera-area anchor, in dp. */
+    /** Island vertical offset from the camera centre, in dp. */
     val floatingIslandOffsetYDp: Float = 0f,
     /** Show the island over other apps while playing in the background.
      *  Still needs the system "Display over other apps" grant to appear. */
     val islandOverlayEnabled: Boolean = true,
+    /** Synced lyrics line inside the expanded island card. */
+    val islandLyricsEnabled: Boolean = true,
+    /** Shake the phone to skip to the next song. Off by default. */
+    val shakeNextEnabled: Boolean = false,
+    /** Earphone button action: 0 play/pause, 1 next, 2 like. */
+    val headsetButtonAction: Int = 0,
+    /** Fade each song in at the start and out at the end. */
+    val songFadeEnabled: Boolean = false,
     /** Data saver: caps streaming to the 96 kbps tier and stops canvas video fetches. */
     val dataSaverMode: Boolean = false,
     /** Vertical swipe on the right edge of the full player adjusts volume. */
@@ -638,9 +648,13 @@ class SettingsPreferences @Inject constructor(
         val DATA_SAVER_MODE = booleanPreferencesKey("lw_data_saver_mode")
         val VOLUME_GESTURE_ENABLED = booleanPreferencesKey("lw_volume_gesture_enabled")
         val FLOATING_ISLAND_SCALE = floatPreferencesKey("lw_floating_island_scale")
-        val FLOATING_ISLAND_OFFSET_X = floatPreferencesKey("lw_floating_island_offset_x_dp")
-        val FLOATING_ISLAND_OFFSET_Y = floatPreferencesKey("lw_floating_island_offset_y_dp")
+        val FLOATING_ISLAND_OFFSET_X = floatPreferencesKey("lw_floating_island_offset_x_dp_v2")
+        val FLOATING_ISLAND_OFFSET_Y = floatPreferencesKey("lw_floating_island_offset_y_dp_v2")
         val ISLAND_OVERLAY_ENABLED = booleanPreferencesKey("lw_island_overlay_enabled")
+        val ISLAND_LYRICS_ENABLED = booleanPreferencesKey("lw_island_lyrics_enabled")
+        val SHAKE_NEXT_ENABLED = booleanPreferencesKey("lw_shake_next_enabled")
+        val HEADSET_BUTTON_ACTION = intPreferencesKey("lw_headset_button_action")
+        val SONG_FADE_ENABLED = booleanPreferencesKey("lw_song_fade_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
@@ -741,6 +755,10 @@ class SettingsPreferences @Inject constructor(
                 floatingIslandOffsetXDp = (p.readSafely(Keys.FLOATING_ISLAND_OFFSET_X) ?: 0f).coerceIn(-160f, 160f),
                 floatingIslandOffsetYDp = (p.readSafely(Keys.FLOATING_ISLAND_OFFSET_Y) ?: 0f).coerceIn(-12f, 320f),
                 islandOverlayEnabled = p.readSafely(Keys.ISLAND_OVERLAY_ENABLED) ?: true,
+                islandLyricsEnabled = p.readSafely(Keys.ISLAND_LYRICS_ENABLED) ?: true,
+                shakeNextEnabled = p.readSafely(Keys.SHAKE_NEXT_ENABLED) ?: false,
+                headsetButtonAction = (p.readSafely(Keys.HEADSET_BUTTON_ACTION) ?: 0).coerceIn(0, 2),
+                songFadeEnabled = p.readSafely(Keys.SONG_FADE_ENABLED) ?: false,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
@@ -1242,6 +1260,22 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setIslandOverlayEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.ISLAND_OVERLAY_ENABLED] = enabled }
+    }
+
+    suspend fun setIslandLyricsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.ISLAND_LYRICS_ENABLED] = enabled }
+    }
+
+    suspend fun setShakeNextEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SHAKE_NEXT_ENABLED] = enabled }
+    }
+
+    suspend fun setHeadsetButtonAction(action: Int) {
+        dataStore.edit { it[Keys.HEADSET_BUTTON_ACTION] = action.coerceIn(0, 2) }
+    }
+
+    suspend fun setSongFadeEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.SONG_FADE_ENABLED] = enabled }
     }
 
     suspend fun resetFloatingIslandCustomization() {

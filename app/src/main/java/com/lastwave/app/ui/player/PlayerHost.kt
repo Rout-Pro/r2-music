@@ -893,6 +893,7 @@ fun PlayerHost(
             val islandTrack = state.current
             if (islandTrack != null && settings.floatingIslandEnabled && !expanded && !webContentScreen) {
                 val islandLikedKeys by viewModel.likedTrackKeys.collectAsStateWithLifecycle()
+                val islandLyricsState by viewModel.lyricsState.collectAsStateWithLifecycle()
                 FloatingIsland(
                     track = islandTrack,
                     isPlaying = state.isPlaying,
@@ -908,6 +909,8 @@ fun PlayerHost(
                     onSeek = viewModel.player::seekTo,
                     onToggleLike = { viewModel.toggleLiked(islandTrack) },
                     onCycleRepeat = viewModel.player::cycleRepeatMode,
+                    lyricsState = if (settings.islandLyricsEnabled) islandLyricsState else null,
+                    trackKey = lyricsTrackKey(islandTrack),
                 )
             }
 

@@ -604,7 +604,38 @@ class PlaylistRepository @Inject constructor(
         }
     }
 
+    /** Soft-delete: playlist moves to Recently deleted for 30 days. */
     suspend fun delete(id: Long) {
+        awaitStartupSync()
+        dao.softDelete(id, System.currentTimeMillis())
+        notifyChanged()
+    }
+
+    suspend fun recentlyDeleted(): List<SavedPlaylist> {
+        awaitStartupSync()
+        dao.purgeDeletedBefore(
+            System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000,
+        )
+        return dao.getDeletedHeaders().map { header ->
+            SavedPlaylist(
+                id = header.id,
+                title = header.title,
+                subtitle = header.subtitle,
+                mode = header.mode,
+                tracks = emptyList(),
+                createdAtMillis = header.createdAtMillis,
+                customCoverUri = header.customCoverUri,
+            )
+        }
+    }
+
+    suspend fun restoreDeleted(id: Long) {
+        awaitStartupSync()
+        dao.restore(id)
+        notifyChanged()
+    }
+
+    suspend fun permanentlyDelete(id: Long) {
         awaitStartupSync()
         dao.deleteById(id)
         notifyChanged()

@@ -149,6 +149,31 @@ class R2ExtrasViewModel @Inject constructor(
     val playlists: StateFlow<List<SavedPlaylist>> = playlistRepository.playlists
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    private val _recentlyDeleted = MutableStateFlow<List<SavedPlaylist>>(emptyList())
+    val recentlyDeleted: StateFlow<List<SavedPlaylist>> = _recentlyDeleted.asStateFlow()
+
+    fun loadRecentlyDeleted() {
+        viewModelScope.launch {
+            _recentlyDeleted.value = runCatching {
+                playlistRepository.recentlyDeleted()
+            }.getOrDefault(emptyList())
+        }
+    }
+
+    fun restoreDeleted(id: Long) {
+        viewModelScope.launch {
+            runCatching { playlistRepository.restoreDeleted(id) }
+            loadRecentlyDeleted()
+        }
+    }
+
+    fun permanentlyDelete(id: Long) {
+        viewModelScope.launch {
+            runCatching { playlistRepository.permanentlyDelete(id) }
+            loadRecentlyDeleted()
+        }
+    }
+
     /** Lyrics translation target: "hi", "en", or "" (app language). */
     val translationLanguage: StateFlow<String> = settingsPreferences.settings
         .map { it.translationLanguage }

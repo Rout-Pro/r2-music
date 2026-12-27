@@ -30,6 +30,7 @@ internal val QUICK_MOODS: List<Pair<String, String>> = listOf(
     "Workout" to "workout songs",
     "Chill" to "chill songs",
     "Romantic" to "romantic songs",
+    "Study" to "study focus instrumental songs",
 )
 
 @HiltViewModel

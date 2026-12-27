@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.stats
 
 import com.lastwave.app.ui.common.GlassDropdownMenu
+import kotlinx.coroutines.launch
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -154,6 +155,16 @@ fun ListeningStatsScreen(
 
 private fun LazyListScope.statsContent(state: ListeningStatsUiState, viewModel: ListeningStatsViewModel) {
     item { HeroCard(state, viewModel::selectSource) }
+    item {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        Button(
+            onClick = {
+                scope.launch { shareStatsCard(context, state) }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Share stats card") }
+    }
     item {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountTile(stringResource(R.string.pd_tracks_label), state.uniqueTracks.toString(), Modifier.weight(1f))

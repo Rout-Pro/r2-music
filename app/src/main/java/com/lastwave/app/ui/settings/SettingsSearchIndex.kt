@@ -923,6 +923,72 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "playback.shake_next",
+                    title = "Shake for next song",
+                    subtitle = "Shake the phone to skip to the next song",
+                    keywords = listOf(
+                        "shake", "hilao", "phone hilao", "next song", "agla gaana",
+                        "shake next", "skip",
+                    ),
+                    icon = Icons.Rounded.Vibration,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "playback.headset_button",
+                    title = "Earphone button",
+                    subtitle = "What the earphone button tap does",
+                    keywords = listOf(
+                        "earphone", "headset", "earbuds button", "button", "headphone",
+                        "kaan wala button",
+                    ),
+                    icon = Icons.Rounded.PlayCircle,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "playback.song_fade",
+                    title = "Song fade in / out",
+                    subtitle = "Each song fades in and out",
+                    keywords = listOf(
+                        "fade", "fade in", "fade out", "dheere awaaz", "song fade",
+                    ),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "playback.island_lyrics",
+                    title = "Island lyrics",
+                    subtitle = "Lyric line inside the expanded island",
+                    keywords = listOf(
+                        "island lyrics", "lyrics line", "gaane ke bol", "bol island",
+                    ),
+                    icon = Icons.Rounded.Lyrics,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.music_video_full_bleed",
                     title = "Full Screen Music Video",
                     subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",

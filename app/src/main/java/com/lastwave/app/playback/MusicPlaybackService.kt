@@ -243,6 +243,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Volatile internal var carLyricsToggled = false
     @Volatile internal var carLyricsOffsetMs = 0L
     @Volatile internal var spatialisationOn = false
+    @Volatile internal var headsetButtonAction = 0
     // Android Auto no longer switches the phone to car mode, so ask it directly.
     @Volatile internal var carConnected = false
     @Volatile internal var autoDisconnectPending = false
@@ -328,6 +329,24 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         @Suppress("DEPRECATION")
                         val key = runCatching { mediaButtonEvent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT) }.getOrNull()
                         traceMediaControl("media-button key=${key?.keyCode} action=${key?.action} repeat=${key?.repeatCount}")
+                        // Earphone button setting: remap a single tap of the
+                        // headset hook / play-pause key when the user chose
+                        // next or like instead of play/pause.
+                        if (headsetButtonAction != 0 && key != null &&
+                            key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0 &&
+                            (key.keyCode == KeyEvent.KEYCODE_HEADSETHOOK ||
+                                key.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE)
+                        ) {
+                            when (headsetButtonAction) {
+                                1 -> musicPlayer.next()
+                                2 -> musicPlayer.state.value.current?.let { track ->
+                                    scope.launch {
+                                        runCatching { trackLikeController.toggle(track) }
+                                    }
+                                }
+                            }
+                            return true
+                        }
                         val handled = super.onMediaButtonEvent(mediaButtonEvent)
                         MediaControlDiagnostics.event("media-button-super owner=$notificationOwnerId handled=$handled")
                         return handled
@@ -468,6 +487,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             settingsPreferences.settings.collect {
                 carLyricsOffsetMs = it.lyricsOffsetMs
+                headsetButtonAction = it.headsetButtonAction
                 if (spatialisationOn != it.spatialisation) {
                     spatialisationOn = it.spatialisation
                     if (isAutoBrowsing) publishSystemState(musicPlayer.state.value)

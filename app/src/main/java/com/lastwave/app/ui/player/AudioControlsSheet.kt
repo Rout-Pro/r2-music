@@ -751,6 +751,49 @@ internal fun AudioControlsSheet(
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
+
+                    // A-B repeat: loop one section of the song.
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "A-B repeat",
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = when {
+                                state.abStartMs != null && state.abEndMs != null ->
+                                    "Looping ${(state.abStartMs ?: 0L) / 1000}s - ${(state.abEndMs ?: 0L) / 1000}s"
+                                state.abStartMs != null ->
+                                    "Start set at ${(state.abStartMs ?: 0L) / 1000}s. Play to the end point and tap Set B."
+                                else -> "Tap Set A where the loop should start."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            FilterChip(
+                                selected = state.abStartMs != null,
+                                onClick = { player.setAbStart() },
+                                label = { Text("Set A") },
+                            )
+                            FilterChip(
+                                selected = state.abEndMs != null,
+                                onClick = { player.setAbEnd() },
+                                label = { Text("Set B") },
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = { player.clearAbRepeat() },
+                                label = { Text("Clear") },
+                            )
+                            FilterChip(
+                                selected = false,
+                                onClick = { player.djMixNow() },
+                                label = { Text("DJ mix now") },
+                            )
+                        }
+                    }
                 }
             }
 

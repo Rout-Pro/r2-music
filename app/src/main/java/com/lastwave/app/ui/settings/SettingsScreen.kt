@@ -2098,6 +2098,9 @@ fun SettingsScreen(
                 IslandCustomizeSection(misc = misc, viewModel = viewModel)
             }
                         item {
+                PlaybackExtrasSection(misc = misc, viewModel = viewModel)
+            }
+                        item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_canvas_enabled))
                     val canvasRowCount = if (misc.canvasEnabled) 4 else 2

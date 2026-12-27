@@ -101,6 +101,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import com.lastwave.app.data.r2extra.R2ExtrasStore
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.lastwave.app.R
@@ -642,15 +643,32 @@ fun PlaylistScreen(
                                             onOpenPlaylist(playlist.id)
                                         }
                                     },
-                                    onExport = { viewModel.openExportSheet(playlist.id) },
-                                    onRename = { viewModel.requestRename(playlist.id) },
-                                    onEditCover = { coverEditorPlaylistId = playlist.id },
+                                    onExport = {
+                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        else viewModel.openExportSheet(playlist.id)
+                                    },
+                                    onRename = {
+                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        else viewModel.requestRename(playlist.id)
+                                    },
+                                    onEditCover = {
+                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        else coverEditorPlaylistId = playlist.id
+                                    },
                                     onTogglePin = { viewModel.togglePinned(playlist.id) },
-                                    onDownload = { viewModel.downloadPlaylist(playlist.id) },
-                                    onDelete = { viewModel.requestDelete(playlist.id) },
+                                    onDownload = {
+                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        else viewModel.downloadPlaylist(playlist.id)
+                                    },
+                                    onDelete = {
+                                        if (playlistLocked(playlist.id)) onOpenPlaylist(playlist.id)
+                                        else viewModel.requestDelete(playlist.id)
+                                    },
                                     onMakeLocal = { viewModel.makeLocal(playlist.id) },
                                     onPlay = {
-                                        musicPlayer.playQueue(
+                                        if (playlistLocked(playlist.id)) {
+                                            onOpenPlaylist(playlist.id)
+                                        } else musicPlayer.playQueue(
                                             playlist.tracks.map(GeneratedTrack::toPlayableTrack),
                                             startIndex = 0,
                                             sourceLabel = playlist.title,
@@ -816,6 +834,36 @@ fun PlaylistScreen(
                     ) {
                         PlaylistCover(playlist = playlist, modifier = Modifier.size(132.dp), cornerRadius = 26.dp)
                         Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(14.dp))
+                        Text(
+                            "Make a colour cover",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            listOf(
+                                0xFF951E3C, 0xFF1D4ED8, 0xFF047857,
+                                0xFFB45309, 0xFF6D28D9, 0xFF111827,
+                            ).forEach { colour ->
+                                Box(
+                                    Modifier
+                                        .size(40.dp)
+                                        .clip(CircleShape)
+                                        .background(androidx.compose.ui.graphics.Color(colour))
+                                        .clickable {
+                                            val uri = makeColourCover(
+                                                context, playlist.id, playlist.title, colour,
+                                            )
+                                            if (uri != null) {
+                                                viewModel.setCustomCover(playlist.id, uri)
+                                                coverEditorPlaylistId = null
+                                            }
+                                        },
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(14.dp))
                         Text(
                             if (playlist.customCoverUri.isNullOrBlank()) {
                                 stringResource(R.string.pl_cover_auto_desc)
@@ -932,3 +980,51 @@ private fun SavedPlaylist.matchesPlaylistSearch(query: String): Boolean =
             t.name.contains(query, ignoreCase = true) ||
                 t.artist.contains(query, ignoreCase = true)
         }
+
+/** PIN-locked playlists cannot be played/exported from the list either. */
+@Composable
+private fun playlistLocked(playlistId: Long): Boolean {
+    val context = LocalContext.current
+    return R2ExtrasStore.isPlaylistLocked(context, playlistId) &&
+        playlistId !in R2ExtrasStore.sessionUnlocked
+}
+
+/** Generates a gradient colour cover with the playlist initial; returns its file URI. */
+private fun makeColourCover(
+    context: android.content.Context,
+    playlistId: Long,
+    title: String,
+    colour: Long,
+): String? = runCatching {
+    val size = 720
+    val bitmap = android.graphics.Bitmap.createBitmap(
+        size, size, android.graphics.Bitmap.Config.ARGB_8888,
+    )
+    val canvas = android.graphics.Canvas(bitmap)
+    val paint = android.graphics.Paint().apply {
+        shader = android.graphics.LinearGradient(
+            0f, 0f, size.toFloat(), size.toFloat(),
+            intArrayOf(colour.toInt(), 0xFF101013.toInt()),
+            null,
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+    }
+    canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+    val letterPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+        color = android.graphics.Color.WHITE
+        textSize = 360f
+        textAlign = android.graphics.Paint.Align.CENTER
+        typeface = android.graphics.Typeface.create(
+            android.graphics.Typeface.DEFAULT,
+            android.graphics.Typeface.BOLD,
+        )
+    }
+    val letter = title.trim().firstOrNull()?.uppercase() ?: "R"
+    canvas.drawText(letter, size / 2f, size / 2f + 130f, letterPaint)
+    val dir = java.io.File(context.filesDir, "covers").apply { mkdirs() }
+    val file = java.io.File(dir, "pl_${playlistId}_$colour.png")
+    file.outputStream().use {
+        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+    }
+    android.net.Uri.fromFile(file).toString()
+}.getOrNull()

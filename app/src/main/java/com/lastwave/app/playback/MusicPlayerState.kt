@@ -234,6 +234,9 @@ data class MusicPlayerState(
     val qualitySwitch: QualitySwitch? = null,
     val appVolume: Float = 1f,
     val isCasting: Boolean = false,
+    /** A-B repeat points in ms; both set = section loops. */
+    val abStartMs: Long? = null,
+    val abEndMs: Long? = null,
 )
 
 

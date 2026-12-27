@@ -10,6 +10,14 @@ import androidx.room.Upsert
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+internal val RECENTLY_DELETED_MIGRATION = object : Migration(17, 18) {
+    override fun migrate(database: SupportSQLiteDatabase) {
+        database.execSQL(
+            "ALTER TABLE saved_playlists ADD COLUMN deletedAtMillis INTEGER",
+        )
+    }
+}
+
 internal val COMPANION_PLAYLIST_MIGRATION = object : Migration(16, 17) {
     override fun migrate(database: SupportSQLiteDatabase) {
         database.execSQL("ALTER TABLE saved_playlists ADD COLUMN companionId TEXT")
@@ -42,6 +50,8 @@ data class SavedPlaylistEntity(
     val customCoverUri: String? = null,
     val isPinned: Boolean = false,
     val companionId: String? = null,
+    /** Soft-delete stamp; non-null = in Recently deleted (30 days). */
+    val deletedAtMillis: Long? = null,
 )
 
 // Android's CursorWindow caps a single query row at ~2 MB, throwing
@@ -53,7 +63,7 @@ private const val HEADER_COLUMNS =
     "id, title, subtitle, mode, " +
         "CASE WHEN LENGTH(tracksJson) <= 100000 THEN tracksJson ELSE NULL END AS inlineTracksJson, " +
         "COALESCE(LENGTH(tracksJson), 0) AS tracksLength, " +
-        "createdAtMillis, discoverSignature, customCoverUri, isPinned, companionId"
+        "createdAtMillis, discoverSignature, customCoverUri, isPinned, companionId, deletedAtMillis"
 
 data class SavedPlaylistHeaderRow(
     val id: Long,
@@ -67,17 +77,18 @@ data class SavedPlaylistHeaderRow(
     val customCoverUri: String? = null,
     val isPinned: Boolean = false,
     val companionId: String? = null,
+    val deletedAtMillis: Long? = null,
 )
 
 @Dao
 interface SavedPlaylistDao {
-    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists ORDER BY createdAtMillis ASC")
+    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists WHERE deletedAtMillis IS NULL ORDER BY createdAtMillis ASC")
     suspend fun getAllHeaders(): List<SavedPlaylistHeaderRow>
 
-    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists WHERE id = :id LIMIT 1")
+    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists WHERE id = :id AND deletedAtMillis IS NULL LIMIT 1")
     suspend fun getHeaderById(id: Long): SavedPlaylistHeaderRow?
 
-    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists WHERE mode = :mode ORDER BY createdAtMillis DESC, id ASC LIMIT 1")
+    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists WHERE mode = :mode AND deletedAtMillis IS NULL ORDER BY createdAtMillis DESC, id ASC LIMIT 1")
     suspend fun getNewestHeaderByMode(mode: String): SavedPlaylistHeaderRow?
 
     @Query("SELECT SUBSTR(tracksJson, :offset, :length) FROM saved_playlists WHERE id = :id")
@@ -113,10 +124,22 @@ interface SavedPlaylistDao {
     @Query("DELETE FROM saved_playlists WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query("UPDATE saved_playlists SET deletedAtMillis = :now WHERE id = :id")
+    suspend fun softDelete(id: Long, now: Long)
+
+    @Query("UPDATE saved_playlists SET deletedAtMillis = NULL WHERE id = :id")
+    suspend fun restore(id: Long)
+
+    @Query("SELECT $HEADER_COLUMNS FROM saved_playlists WHERE deletedAtMillis IS NOT NULL ORDER BY deletedAtMillis DESC")
+    suspend fun getDeletedHeaders(): List<SavedPlaylistHeaderRow>
+
+    @Query("DELETE FROM saved_playlists WHERE deletedAtMillis IS NOT NULL AND deletedAtMillis < :before")
+    suspend fun purgeDeletedBefore(before: Long)
+
     @Query("SELECT COUNT(*) FROM saved_playlists")
     suspend fun count(): Int
 
-    @Query("SELECT id FROM saved_playlists WHERE mode NOT IN ('custom', 'liked', 'local') AND isPinned = 0 ORDER BY createdAtMillis DESC")
+    @Query("SELECT id FROM saved_playlists WHERE mode NOT IN ('custom', 'liked', 'local') AND isPinned = 0 AND deletedAtMillis IS NULL ORDER BY createdAtMillis DESC")
     suspend fun getUnpinnedGeneratedIds(): List<Long>
 
     /** Keeps pinned/generated playlists plus the newest [max] unpinned ones. */
@@ -163,5 +186,6 @@ private suspend fun SavedPlaylistDao.hydrate(header: SavedPlaylistHeaderRow): Sa
         customCoverUri = header.customCoverUri,
         isPinned = header.isPinned,
         companionId = header.companionId,
+        deletedAtMillis = header.deletedAtMillis,
     )
 }

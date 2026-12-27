@@ -529,6 +529,12 @@ class MusicPlayer @Inject constructor(
     private var sleepFadeCastBase: Float? = null
     @Volatile
     internal var crossfadeEnabled = false
+    @Volatile internal var shakeNextEnabled = false
+    @Volatile internal var songFadeEnabled = false
+    private var songFadeGain = 1f
+    private var shakeListener: android.hardware.SensorEventListener? = null
+    private var lastShakeAtMs = 0L
+    private var abTrackKey: String? = null
     internal var logicalShuffleEnabled = false
     private var unshuffledQueueOrder: List<String>? = null
     private var suppressingQueueEvents = false
@@ -2486,6 +2492,7 @@ class MusicPlayer @Inject constructor(
                         if (playhead != _state.value.positionMs) {
                             _state.update { it.copy(positionMs = playhead) }
                         }
+                        if (playingNow) applyAbRepeatAndSongFade(playhead)
                     }
                     if (!isCasting && exclusiveUsbOutput.isActive()) {
                         // Never touch ExoPlayer here. Its playback thread holds
@@ -2866,6 +2873,11 @@ class MusicPlayer @Inject constructor(
                 }
                 musicHapticsController.updateConfig(settings.musicHapticsConfig)
                 crossfadeEnabled = settings.crossfadeEnabled
+                songFadeEnabled = settings.songFadeEnabled
+                if (shakeNextEnabled != settings.shakeNextEnabled) {
+                    shakeNextEnabled = settings.shakeNextEnabled
+                    onMain { updateShakeListener() }
+                }
                 if (autoplaySimilarEnabled && !settings.autoplaySimilarEnabled) {
                     withContext(Dispatchers.Main.immediate) {
                         if (!explicitMixActive) disableRadioQueue()
@@ -4849,6 +4861,120 @@ class MusicPlayer @Inject constructor(
      * distant deadline restores full gain. Bit-perfect USB output is left
      * untouched, matching [setAppVolume].
      */
+    /** A-B repeat: mark start/end of a section; playback loops inside it. */
+    fun setAbStart() = onMain {
+        abTrackKey = _state.value.current?.let { it.videoId ?: it.title }
+        val pos = _state.value.positionMs
+        _state.update { it.copy(abStartMs = pos, abEndMs = null) }
+    }
+
+    fun setAbEnd() = onMain {
+        val pos = _state.value.positionMs
+        val start = _state.value.abStartMs ?: 0L
+        if (pos > start + 1_000L) {
+            _state.update { it.copy(abStartMs = start, abEndMs = pos) }
+            seekTo(start)
+        }
+    }
+
+    /**
+     * Manual DJ mix: jump into the crossfade window so this song mixes
+     * into the next one right now. Turns crossfade on if it was off.
+     */
+    fun djMixNow() = onMain {
+        val duration = _state.value.durationMs
+        if (duration <= 0L || _state.value.current == null) return@onMain
+        if (!crossfadeEnabled) {
+            crossfadeEnabled = true
+            applicationScope.launch {
+                runCatching { settingsPreferences.setCrossfadeEnabled(true) }
+            }
+        }
+        val target = (duration - crossfadeDurationMs - 400L).coerceAtLeast(0L)
+        if (target > _state.value.positionMs) seekTo(target)
+    }
+
+    fun clearAbRepeat() = onMain {
+        _state.update { it.copy(abStartMs = null, abEndMs = null) }
+    }
+
+    @MainThread
+    private fun applyAbRepeatAndSongFade(positionMs: Long) {
+        val state = _state.value
+        val abStart = state.abStartMs
+        val abEnd = state.abEndMs
+        if (abStart != null &&
+            abTrackKey != state.current?.let { it.videoId ?: it.title }
+        ) {
+            abTrackKey = null
+            _state.update { it.copy(abStartMs = null, abEndMs = null) }
+            return
+        }
+        if (abStart != null && abEnd != null && positionMs >= abEnd) {
+            seekTo(abStart)
+            return
+        }
+        // Per-song fade in/out (3s each end). Yields to crossfade and the
+        // sleep-timer fade, which own the volume while they run.
+        val duration = state.durationMs
+        val gain = when {
+            !songFadeEnabled || crossfadeEnabled || sleepFadeGain != 1f ||
+                isCasting || duration <= 8_000L -> 1f
+            positionMs < 3_000L -> (positionMs / 3_000f).coerceIn(0.05f, 1f)
+            duration - positionMs < 3_000L ->
+                ((duration - positionMs) / 3_000f).coerceIn(0.05f, 1f)
+            else -> 1f
+        }
+        if (gain == songFadeGain) return
+        songFadeGain = gain
+        if (playerDelegate.isInitialized()) {
+            runCatching { player.volume = appVolume * gain }
+        }
+        runCatching {
+            nativeAudioEngine.get().setOutputVolume(
+                if (bitPerfectEnabled) 1f else appVolume * gain,
+            )
+        }
+    }
+
+    /** Shake-to-next: accelerometer listener only while the toggle is on. */
+    @MainThread
+    private fun updateShakeListener() {
+        val sensorManager = appContext.getSystemService(Context.SENSOR_SERVICE)
+            as? android.hardware.SensorManager ?: return
+        shakeListener?.let { sensorManager.unregisterListener(it) }
+        shakeListener = null
+        if (!shakeNextEnabled) return
+        val accelerometer = sensorManager.getDefaultSensor(
+            android.hardware.Sensor.TYPE_ACCELEROMETER,
+        ) ?: return
+        val listener = object : android.hardware.SensorEventListener {
+            override fun onSensorChanged(event: android.hardware.SensorEvent) {
+                if (!_state.value.isPlaying) return
+                val x = event.values[0] / 9.81f
+                val y = event.values[1] / 9.81f
+                val z = event.values[2] / 9.81f
+                val gForce = kotlin.math.sqrt(x * x + y * y + z * z)
+                val now = SystemClock.elapsedRealtime()
+                if (gForce > 2.7f && now - lastShakeAtMs > 1_500L) {
+                    lastShakeAtMs = now
+                    next()
+                }
+            }
+
+            override fun onAccuracyChanged(
+                sensor: android.hardware.Sensor?,
+                accuracy: Int,
+            ) = Unit
+        }
+        shakeListener = listener
+        sensorManager.registerListener(
+            listener,
+            accelerometer,
+            android.hardware.SensorManager.SENSOR_DELAY_GAME,
+        )
+    }
+
     @MainThread
     private fun applySleepTimerFade(remainingMs: Long?) {
         val gain = when {

@@ -775,6 +775,22 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.resetFloatingIslandCustomization()
     }
 
+    fun setIslandLyricsEnabled(enabled: Boolean) = launchSettingsAction("update island lyrics setting") {
+        settingsPreferences.setIslandLyricsEnabled(enabled)
+    }
+
+    fun setShakeNextEnabled(enabled: Boolean) = launchSettingsAction("update shake next setting") {
+        settingsPreferences.setShakeNextEnabled(enabled)
+    }
+
+    fun setHeadsetButtonAction(action: Int) = launchSettingsAction("update headset button setting") {
+        settingsPreferences.setHeadsetButtonAction(action)
+    }
+
+    fun setSongFadeEnabled(enabled: Boolean) = launchSettingsAction("update song fade setting") {
+        settingsPreferences.setSongFadeEnabled(enabled)
+    }
+
     fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
         settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
     }

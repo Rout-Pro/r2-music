@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.media.audiofx.Visualizer
+import android.os.Build
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.CubicBezierEasing
@@ -76,6 +77,7 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -125,7 +127,6 @@ import kotlin.math.sin
 
 // CSS variables from the reference file.
 private val IslandSurface = Color(0xE60A0A0E) // rgba(10,10,14,0.88)
-private val IslandBorder = Color(0x24FFFFFF) // rgba(255,255,255,0.14)
 private val IslandTextMuted = Color(0xA8FFFFFF) // rgba(255,255,255,0.66)
 private val DefaultAccents = listOf(Color(0xFFFF4D8D), Color(0xFF7B61FF), Color(0xFF00D4FF))
 private val LikeActive = Color(0xFFFF5D8F)
@@ -172,6 +173,11 @@ fun BoxScope.FloatingIsland(
     onCycleRepeat: () -> Unit,
     /** Overlay window sizing hook; the in-app island leaves this unset. */
     onExpandedChange: (Boolean) -> Unit = {},
+    /** The overlay window moves itself to the camera; in-app shifts inside. */
+    applyCameraHorizontalShift: Boolean = true,
+    /** Synced lyrics for the expanded card line; null hides it. */
+    lyricsState: LyricsUiState? = null,
+    trackKey: String? = null,
 ) {
     var expanded by remember { mutableStateOf(false) }
     LaunchedEffect(expanded) { onExpandedChange(expanded) }
@@ -358,7 +364,7 @@ fun BoxScope.FloatingIsland(
         label = "islandWidth",
     )
     val islandHeight by animateDpAsState(
-        targetValue = if (expanded) (222f * cardScale).dp else (38f * pillScale).dp,
+        targetValue = if (expanded) (248f * cardScale).dp else (38f * pillScale).dp,
         animationSpec = sizeSpec,
         label = "islandHeight",
     )
@@ -381,7 +387,45 @@ fun BoxScope.FloatingIsland(
 
     val density = LocalDensity.current
     val statusBarTop = with(density) { WindowInsets.statusBars.getTop(density).toDp() }
-    val topOffset = maxOf(12.dp, statusBarTop)
+    // Default anchor is the punch-hole camera itself (Gyan: island camera
+    // ke upar automatic aaye), not below the status bar. The pill centres
+    // on the cutout; user offsets apply on top of that. No cutout (or
+    // insets not ready yet) centres the pill in the status bar instead.
+    val view = LocalView.current
+    var cutoutRect by remember(view) {
+        mutableStateOf<android.graphics.Rect?>(null)
+    }
+    DisposableEffect(view) {
+        fun readCutout() {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
+            val rects = runCatching {
+                view.rootWindowInsets?.displayCutout?.boundingRects
+            }.getOrNull().orEmpty()
+            cutoutRect = rects.filter { it.top <= it.height() * 2 }
+                .minByOrNull { it.top }
+        }
+        readCutout()
+        view.post { readCutout() }
+        view.postDelayed({ readCutout() }, 350L)
+        onDispose { }
+    }
+    val pillHeightDp = 38f * pillScale
+    val cameraShiftDp: Float
+    val topOffset: androidx.compose.ui.unit.Dp
+    val rect = cutoutRect
+    if (rect != null && rect.height() > 0) {
+        val centreYDp = rect.exactCenterY() / density.density
+        cameraShiftDp = (rect.exactCenterX() -
+            view.resources.displayMetrics.widthPixels / 2f) / density.density
+        topOffset = (centreYDp - pillHeightDp / 2f).coerceAtLeast(2f).dp
+    } else {
+        cameraShiftDp = 0f
+        topOffset = if (statusBarTop.value > pillHeightDp) {
+            ((statusBarTop.value - pillHeightDp) / 2f).dp
+        } else {
+            6.dp
+        }
+    }
     val pillInteraction = remember { MutableInteractionSource() }
     val pillPressed by pillInteraction.collectIsPressedAsState()
 
@@ -390,7 +434,11 @@ fun BoxScope.FloatingIsland(
             .align(Alignment.TopCenter)
             .zIndex(200f)
             .padding(top = topOffset)
-            .offset(x = islandOffsetXDp.dp, y = islandOffsetYDp.dp)
+            .offset(
+                x = ((if (applyCameraHorizontalShift) cameraShiftDp else 0f) +
+                    islandOffsetXDp).dp,
+                y = islandOffsetYDp.dp,
+            )
             .width(islandWidth)
             .height(islandHeight)
             .graphicsLayer {
@@ -406,7 +454,7 @@ fun BoxScope.FloatingIsland(
             )
             .clip(RoundedCornerShape(islandRadius))
             .background(IslandSurface)
-            .border(1.dp, IslandBorder, RoundedCornerShape(islandRadius))
+            .border(1.dp, flow.accent(0).copy(alpha = 0.45f), RoundedCornerShape(islandRadius))
             .clickable(
                 interactionSource = pillInteraction,
                 indication = null,
@@ -482,9 +530,11 @@ fun BoxScope.FloatingIsland(
                 onSeek = onSeek,
                 onToggleLike = onToggleLike,
                 onCycleRepeat = onCycleRepeat,
+                lyricsState = lyricsState,
+                trackKey = trackKey,
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .size(width = baseCardWidthDp.dp, height = 222.dp)
+                    .size(width = baseCardWidthDp.dp, height = 248.dp)
                     .graphicsLayer {
                         alpha = cardAlpha
                         val s = cardScale * (0.94f + 0.06f * cardAlpha)
@@ -619,6 +669,25 @@ private fun IslandEqBars(isPlaying: Boolean, flow: IslandFlowState, frameTick: (
     }
 }
 
+/** Auto mood tag from title/artist keywords; null when nothing matches. */
+private fun moodTagFor(track: PlayableTrack): String? {
+    val text = "${track.title} ${track.artist}".lowercase()
+    return when {
+        listOf("workout", "gym", "beast", "power", "energy").any { it in text } ->
+            "Workout mood"
+        listOf("study", "focus", "lofi", "lo-fi", "piano", "instrumental")
+            .any { it in text } -> "Study mood"
+        listOf("sad", "dard", "bewafa", "judai", "alone").any { it in text } ->
+            "Sad mood"
+        listOf("party", "dance", "dj", "club").any { it in text } -> "Party mood"
+        listOf("romantic", "love", "ishq", "mohabbat").any { it in text } ->
+            "Romantic mood"
+        listOf("chill", "relax", "sleep", "calm").any { it in text } ->
+            "Chill mood"
+        else -> null
+    }
+}
+
 @Composable
 private fun IslandCardView(
     track: PlayableTrack,
@@ -635,6 +704,8 @@ private fun IslandCardView(
     onSeek: (Long) -> Unit,
     onToggleLike: () -> Unit,
     onCycleRepeat: () -> Unit,
+    lyricsState: LyricsUiState? = null,
+    trackKey: String? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -709,6 +780,16 @@ private fun IslandCardView(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 2.dp),
                 )
+                moodTagFor(track)?.let { tag ->
+                    Text(
+                        text = tag,
+                        color = flow.accent(0).copy(alpha = 0.95f),
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        modifier = Modifier.padding(top = 3.dp),
+                    )
+                }
             }
             IslandIconButton(onClick = onToggleLike) {
                 Icon(
@@ -718,6 +799,24 @@ private fun IslandCardView(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+
+        // Island lyrics line: current synced line inside the expanded card.
+        if (lyricsState != null && trackKey != null) {
+            NowPlayingMiniLyrics(
+                enabled = true,
+                trackKey = trackKey,
+                lyricsState = lyricsState,
+                progressState = progressState,
+                isPlaying = isPlaying,
+                lyricsOffsetMs = 0L,
+                onOpenFullLyrics = onCollapse,
+                textColor = Color.White.copy(alpha = 0.92f),
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Spacer(Modifier.height(48.dp))
         }
 
         IslandScrubber(progressState = progressState, onSeek = onSeek)
