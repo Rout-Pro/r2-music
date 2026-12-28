@@ -33,6 +33,8 @@ class R2ExtrasViewModel @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
     private val listeningHistoryDao: com.lastwave.app.data.local.db.ListeningHistoryDao,
     private val themePreferences: com.lastwave.app.data.local.ThemePreferences,
+    private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
+    private val downloadedTrackDao: com.lastwave.app.data.local.db.DownloadedTrackDao,
 ) : ViewModel() {
 
     val dataSaverMode: StateFlow<Boolean> = settingsPreferences.settings
@@ -146,6 +148,7 @@ class R2ExtrasViewModel @Inject constructor(
 
     private companion object {
         const val SMART_PLAYLIST_TITLE = "Smart Playlist - Most Played"
+        const val OFFLINE_PLAYLIST_TITLE = "Offline AI Playlist"
     }
 
     val playlists: StateFlow<List<SavedPlaylist>> = playlistRepository.playlists
@@ -305,12 +308,41 @@ class R2ExtrasViewModel @Inject constructor(
      * radio continuation so it keeps flowing. No fake tracks: if search
      * returns nothing, it says so.
      */
-    fun startDjMoodMix(mood: String, query: String) {
+    /**
+     * AI DJ Pro (v2.6.4): [arc] shapes the queue energy - "build" warms up
+     * soft then peaks, "steady" keeps one level, "winddown" starts big and
+     * settles. [mixTransitions] turns on the beat-matched AutoMix engine so
+     * songs blend instead of cutting. Honest limit: energy is judged from
+     * search wording + your taste, not from analysing each song's audio.
+     */
+    fun startDjMoodMix(
+        mood: String,
+        query: String,
+        arc: String = "steady",
+        mixTransitions: Boolean = false,
+    ) {
         if (_djMix.value is DjMixState.Working) return
         _djMix.value = DjMixState.Working(mood)
         viewModelScope.launch {
-            val searched = runCatching { innerTube.searchSongs(query, limit = 24) }
-                .getOrDefault(emptyList())
+            if (mixTransitions) {
+                runCatching {
+                    autoMixPreferences.setAutoMixEnabled(true)
+                    autoMixPreferences.setDurationMode(
+                        com.lastwave.app.playback.automix.api.TransitionDurationMode.AUTO,
+                    )
+                    autoMixPreferences.setSpectralFilterSweepsEnabled(true)
+                    settingsPreferences.setCrossfadeEnabled(false)
+                }
+            }
+            val arcQueries = when (arc) {
+                "build" -> listOf("soft $query", query, "high energy $query")
+                "winddown" -> listOf("high energy $query", query, "soft $query")
+                else -> listOf(query)
+            }
+            val searched = arcQueries.flatMap { arcQuery ->
+                runCatching { innerTube.searchSongs(arcQuery, limit = 12) }
+                    .getOrDefault(emptyList())
+            }
             val topArtists = runCatching { listeningHistoryDao.getTrackSummaries() }
                 .getOrDefault(emptyList())
                 .groupBy { it.artist }
@@ -320,10 +352,15 @@ class R2ExtrasViewModel @Inject constructor(
                 runCatching { innerTube.searchSongs("$artist $query", limit = 6) }
                     .getOrDefault(emptyList())
             }
-            val queue = (searched + personal)
-                .distinctBy { it.videoId }
-                .shuffled()
-                .map { it.toPlayableTrack() }
+            val blended = (searched + personal).distinctBy { it.videoId }
+            val queue = (if (arc == "steady") {
+                blended.shuffled()
+            } else {
+                // Keep the energy arc: shuffle only inside each third so the
+                // warm-up / peak / settle shape survives.
+                val third = (blended.size / 3).coerceAtLeast(1)
+                blended.chunked(third).flatMap { it.shuffled() }
+            }).map { it.toPlayableTrack() }
             if (queue.isEmpty()) {
                 _djMix.value = DjMixState.Failed(
                     "No songs found for $mood right now. Check the connection and retry.",
@@ -339,8 +376,281 @@ class R2ExtrasViewModel @Inject constructor(
         }
     }
 
+    // ---- Pro pack (v2.6.4) ----
+
+    /** Glass Theme Studio custom tint: any hue, White/Dark/Auto base untouched. */
+    fun setGlassTint(hueDegrees: Float) {
+        val hue = ((hueDegrees % 360f) + 360f) % 360f
+        fun hex(lightness: Float): String {
+            val c = android.graphics.Color.HSVToColor(
+                floatArrayOf(hue, 0.72f, lightness),
+            )
+            return String.format("#%06X", c and 0xFFFFFF)
+        }
+        _glassTheme.value = "custom"
+        context.getSharedPreferences("r2_premium", Context.MODE_PRIVATE)
+            .edit().putString("glass_theme", "custom")
+            .putFloat("glass_tint_hue", hue).apply()
+        viewModelScope.launch { themePreferences.setManualAccent(hex(0.62f), hex(0.92f)) }
+    }
+
+    fun glassTintHue(): Float =
+        context.getSharedPreferences("r2_premium", Context.MODE_PRIVATE)
+            .getFloat("glass_tint_hue", 210f)
+
+    /** Smart Crossfade Pro state (beat-match AutoMix engine). */
+    val autoMixSettings: StateFlow<com.lastwave.app.playback.automix.api.AutoMixSettings> =
+        autoMixPreferences.settings.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            com.lastwave.app.playback.automix.api.AutoMixSettings(),
+        )
+
+    /**
+     * Smart Crossfade Pro. Beat-match mode = the AutoMix engine (analyses
+     * tempo/key of the actual audio and blends on the beat). Smooth mode =
+     * classic crossfade for songs where a long blend sounds better. The two
+     * engines never run together (same rule as Settings -> Audio).
+     */
+    fun setSmartCrossfadePro(beatMatch: Boolean, seconds: Int) {
+        viewModelScope.launch {
+            if (beatMatch) {
+                autoMixPreferences.setAutoMixEnabled(true)
+                autoMixPreferences.setDurationMode(
+                    com.lastwave.app.playback.automix.api.TransitionDurationMode.AUTO,
+                )
+                autoMixPreferences.setTargetDurationSeconds(seconds.coerceIn(12, 30))
+                autoMixPreferences.setSpectralFilterSweepsEnabled(true)
+                settingsPreferences.setCrossfadeEnabled(false)
+            } else {
+                autoMixPreferences.setAutoMixEnabled(false)
+                settingsPreferences.setCrossfadeEnabled(true)
+                settingsPreferences.setCrossfadeSeconds(seconds.coerceIn(1, 12))
+            }
+        }
+    }
+
+    fun setSmartCrossfadeOff() {
+        viewModelScope.launch {
+            autoMixPreferences.setAutoMixEnabled(false)
+            settingsPreferences.setCrossfadeEnabled(false)
+        }
+    }
+
+    /** 3D Spatial Pro: mode + orbit speed/depth + room, on the existing engine. */
+    fun setSpatialPro(
+        mode: com.lastwave.app.playback.R2SpatialMode,
+        speed: Float? = null,
+        intensity: Float? = null,
+        effect: com.lastwave.app.playback.R2MotionEffect? = null,
+    ) {
+        com.lastwave.app.playback.R2FxSettings.init(context)
+        com.lastwave.app.playback.R2FxSettings.update { fx ->
+            fx.copy(
+                spatialMode = mode,
+                speed = speed ?: fx.speed,
+                intensity = intensity ?: fx.intensity,
+                motionEffect = effect ?: fx.motionEffect,
+                preset = "Custom",
+            )
+        }
+        viewModelScope.launch {
+            settingsPreferences.setSpatialisation(
+                mode != com.lastwave.app.playback.R2SpatialMode.OFF,
+            )
+        }
+    }
+
+    /**
+     * Headphone tuning profiles: clarity preset for the output type plus a
+     * gentle bass/treble/width recipe in the Mixer. "auto" re-enables Smart
+     * EQ auto so the profile follows the connected device.
+     */
+    fun setHeadphoneProfile(profile: String) {
+        com.lastwave.app.playback.R2FxSettings.init(context)
+        viewModelScope.launch {
+            when (profile) {
+                "speaker" -> {
+                    settingsPreferences.setSmartEqAutoEnabled(false)
+                    settingsPreferences.setClarityPreset(1)
+                    com.lastwave.app.playback.R2FxSettings.update {
+                        it.copy(bass = 0.35f, treble = 0.1f, width = 0.55f, preset = "Custom")
+                    }
+                }
+                "earbuds" -> {
+                    settingsPreferences.setSmartEqAutoEnabled(false)
+                    settingsPreferences.setClarityPreset(2)
+                    com.lastwave.app.playback.R2FxSettings.update {
+                        it.copy(bass = 0.45f, treble = 0.25f, width = 0.7f, preset = "Custom")
+                    }
+                }
+                "wired" -> {
+                    settingsPreferences.setSmartEqAutoEnabled(false)
+                    settingsPreferences.setClarityPreset(2)
+                    com.lastwave.app.playback.R2FxSettings.update {
+                        it.copy(bass = 0.15f, treble = 0.15f, width = 0.6f, preset = "Custom")
+                    }
+                }
+                "dac" -> {
+                    settingsPreferences.setSmartEqAutoEnabled(false)
+                    settingsPreferences.setClarityPreset(3)
+                    com.lastwave.app.playback.R2FxSettings.update {
+                        it.copy(bass = 0f, treble = 0f, width = 0.5f, preset = "Custom")
+                    }
+                }
+                else -> settingsPreferences.setSmartEqAutoEnabled(true)
+            }
+        }
+    }
+
+    /** Concert Live stadium sound: hall reverb recipe + generated crowd layer. */
+    fun setConcertLive(enabled: Boolean) {
+        com.lastwave.app.playback.R2FxSettings.init(context)
+        com.lastwave.app.playback.AmbientStudio.init(context)
+        if (enabled) {
+            com.lastwave.app.playback.R2FxSettings.update {
+                it.copy(
+                    reverb = 0.85f, echo = 0.25f, width = 0.95f,
+                    bass = 0.3f, treble = 0.1f,
+                    reverbType = com.lastwave.app.playback.R2ReverbType.HALL,
+                    reverbSize = 0.9f, reverbPredelayMs = 45f,
+                    preset = "Concert",
+                )
+            }
+            com.lastwave.app.playback.AmbientStudio.setLayer("crowd", 0.55f)
+            com.lastwave.app.playback.AmbientStudio.start()
+        } else {
+            com.lastwave.app.playback.AmbientStudio.setLayer("crowd", 0f)
+            com.lastwave.app.playback.R2FxSettings.update {
+                it.copy(reverb = 0f, echo = 0f, width = 0.5f, preset = "Flat")
+            }
+        }
+    }
+
+    sealed interface OfflinePlaylistState {
+        data object Idle : OfflinePlaylistState
+        data object Working : OfflinePlaylistState
+        data class Done(val trackCount: Int, val saved: Boolean) : OfflinePlaylistState
+        data class Failed(val message: String) : OfflinePlaylistState
+    }
+
+    private val _offlinePlaylist =
+        MutableStateFlow<OfflinePlaylistState>(OfflinePlaylistState.Idle)
+    val offlinePlaylist: StateFlow<OfflinePlaylistState> = _offlinePlaylist.asStateFlow()
+
+    /**
+     * Offline AI playlist (v2.6.4): no network at all. Downloads + device
+     * songs already in your playlists are ranked by your real listening
+     * taste (play count, then recency), saved as a playlist and played from
+     * the local files.
+     */
+    fun buildOfflineAiPlaylist(playNow: Boolean = true) {
+        if (_offlinePlaylist.value is OfflinePlaylistState.Working) return
+        _offlinePlaylist.value = OfflinePlaylistState.Working
+        viewModelScope.launch {
+            val downloads = runCatching { downloadedTrackDao.getAllList() }
+                .getOrDefault(emptyList())
+            val savedLists = kotlinx.coroutines.withTimeoutOrNull(1500) {
+                runCatching { playlistRepository.playlists.let { flow ->
+                    var first: List<com.lastwave.app.data.playlist.SavedPlaylist>? = null
+                    try {
+                        flow.collect { lists -> first = lists; throw OfflineSnapshotDone }
+                    } catch (done: OfflineSnapshotDone) {
+                        // first emission captured
+                    }
+                    first
+                } }.getOrNull()
+            }.orEmpty()
+            val localFromPlaylists = savedLists.flatMap { it.tracks }.filter { track ->
+                track.url.startsWith("file:") || track.url.startsWith("content:") ||
+                    track.url.startsWith("/")
+            }
+            val taste = runCatching { listeningHistoryDao.getTrackSummaries() }
+                .getOrDefault(emptyList())
+                .associateBy { "${it.title.lowercase()}|${it.artist.lowercase()}" }
+
+            data class Candidate(
+                val title: String, val artist: String, val album: String?,
+                val artworkUrl: String?, val url: String, val durationMs: Long?,
+                val score: Long,
+            )
+
+            fun score(title: String, artist: String, recency: Long): Long {
+                val summary = taste["${title.lowercase()}|${artist.lowercase()}"]
+                val plays = summary?.playCount ?: 0
+                val lastPlayed = summary?.lastPlayedAtMillis ?: 0L
+                return plays * 1_000_000_000L + lastPlayed / 1000L + recency / 1000L
+            }
+
+            val candidates = mutableListOf<Candidate>()
+            downloads.forEach { track ->
+                val url = track.mediaStoreUri?.takeIf { it.isNotBlank() }
+                    ?: android.net.Uri.fromFile(java.io.File(track.filePath)).toString()
+                candidates += Candidate(
+                    track.title, track.artist, track.album.takeIf { it.isNotBlank() },
+                    track.artworkUrl, url,
+                    track.durationMs.takeIf { it > 0L },
+                    score(track.title, track.artist, track.downloadedAtMillis),
+                )
+            }
+            localFromPlaylists.forEach { track ->
+                candidates += Candidate(
+                    track.name, track.artist, track.album, track.artworkUrl,
+                    track.url, track.durationMs,
+                    score(track.name, track.artist, 0L),
+                )
+            }
+            val ranked = candidates
+                .distinctBy { "${it.title.lowercase()}|${it.artist.lowercase()}" }
+                .sortedByDescending { it.score }
+                .take(40)
+            if (ranked.isEmpty()) {
+                _offlinePlaylist.value = OfflinePlaylistState.Failed(
+                    "No downloads or device songs yet. Download a few songs first - " +
+                        "this playlist is built only from files already on the phone.",
+                )
+                return@launch
+            }
+            val saved = runCatching {
+                playlistRepository.findByTitle(OFFLINE_PLAYLIST_TITLE)?.let {
+                    playlistRepository.delete(it.id)
+                }
+                playlistRepository.save(
+                    title = OFFLINE_PLAYLIST_TITLE,
+                    subtitle = "Offline, ranked by your taste",
+                    mode = "custom",
+                    tracks = ranked.map {
+                        com.lastwave.app.data.generate.GeneratedTrack(
+                            name = it.title, artist = it.artist,
+                            artworkUrl = it.artworkUrl, url = it.url,
+                            album = it.album, durationMs = it.durationMs,
+                        )
+                    },
+                )
+                true
+            }.getOrDefault(false)
+            if (playNow) {
+                musicPlayer.playQueue(
+                    ranked.map {
+                        com.lastwave.app.playback.PlayableTrack(
+                            title = it.title, artist = it.artist, album = it.album,
+                            artworkUrl = it.artworkUrl, playbackUrl = it.url,
+                            durationMs = it.durationMs,
+                        )
+                    },
+                    sourceLabel = OFFLINE_PLAYLIST_TITLE,
+                    enableRadioContinuation = false,
+                )
+            }
+            _offlinePlaylist.value = OfflinePlaylistState.Done(ranked.size, saved)
+        }
+    }
+
     fun saveAlarm(config: R2ExtrasStore.AlarmConfig) {
         R2ExtrasStore.saveAlarm(context, config)
         if (config.enabled) SmartAlarm.schedule(context) else SmartAlarm.cancel(context)
     }
 }
+
+/** Control-flow marker: first playlists emission captured, stop collecting. */
+private object OfflineSnapshotDone : Exception()

@@ -99,7 +99,7 @@ fun R2ExtrasScreen(
     Column(Modifier.fillMaxSize()) {
         ExpressiveHeader(
             title = "R2 Extras",
-            subtitle = "Premium, share, concert, alarm, locks and more",
+            subtitle = "AI DJ Pro, Spatial Pro, Glass Studio, Sleep Studio and more",
             onBack = onBack,
         )
         LazyColumn(
@@ -122,6 +122,12 @@ fun R2ExtrasScreen(
 
             item { WrappedStatsCard(onOpenWrapped) }
 
+            item { SmartCrossfadeProCard(viewModel) }
+
+            item { OfflineAiPlaylistCard(viewModel) }
+
+            item { SleepSoundStudioCard(viewModel) }
+
             item {
                 ExtrasCard(
                     icon = Icons.Rounded.Share,
@@ -136,19 +142,7 @@ fun R2ExtrasScreen(
                 }
             }
 
-            item {
-                ExtrasCard(
-                    icon = Icons.Rounded.GraphicEq,
-                    title = "Concert mode Pro",
-                    subtitle = "Full-screen colour stage, intensity + strobe, pulses with the song",
-                ) {
-                    Button(
-                        onClick = { showConcert = true },
-                        shape = RoundedCornerShape(14.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Open Concert mode Pro") }
-                }
-            }
+            item { ConcertLiveCard(viewModel) { showConcert = true } }
 
             item { SongWallpaperCard() }
 

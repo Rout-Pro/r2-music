@@ -10,6 +10,7 @@ import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Apps
@@ -1887,9 +1888,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.ai_dj",
-                    title = "AI DJ mood mix",
+                    title = "AI DJ Pro - mood mix",
                     subtitle = "Pick a mood, a queue mixes in with your top artists",
-                    keywords = listOf("ai dj", "dj", "mood mix", "mood", "chill", "party mix", "romantic mix", "sad songs", "workout mix", "focus", "gaane lagao mood ke"),
+                    keywords = listOf("ai dj", "dj", "mood mix", "mood", "chill", "party mix", "romantic mix", "sad songs", "workout mix", "focus", "gaane lagao mood ke", "ai dj pro", "energy arc", "dj mix", "mood samajh ke"),
                     icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1901,9 +1902,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.glass_themes",
-                    title = "Premium glass themes",
-                    subtitle = "Crystal, Gold or Obsidian accent over White/Dark/Auto",
-                    keywords = listOf("glass theme", "crystal", "gold theme", "obsidian", "premium theme", "theme rang", "accent", "sona theme"),
+                    title = "Glass Theme Studio",
+                    subtitle = "Apna glass rang banao, custom tint over White/Dark/Auto",
+                    keywords = listOf("glass theme", "crystal", "gold theme", "obsidian", "premium theme", "theme rang", "accent", "sona theme", "glass theme studio", "custom tint", "apna rang", "glass rang", "colour picker"),
                     icon = Icons.Rounded.Palette,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1915,9 +1916,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.head_tracking",
-                    title = "Spatial head-tracking effect",
-                    subtitle = "Sound stage stays anchored as you turn the phone",
-                    keywords = listOf("head tracking", "spatial", "3d audio", "8d", "16d", "surround", "sar ghumao", "head track"),
+                    title = "3D Spatial Pro",
+                    subtitle = "Awaaz chaaron taraf ghume, orbit + head-tracking",
+                    keywords = listOf("head tracking", "spatial", "3d audio", "8d", "16d", "surround", "sar ghumao", "head track", "3d spatial pro", "chaaron taraf", "orbit", "ghumti awaaz"),
                     icon = Icons.Rounded.SurroundSound,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1929,9 +1930,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.smart_eq",
-                    title = "Smart EQ auto",
+                    title = "Headphone Tuning + Smart EQ auto",
                     subtitle = "Profile switches by output: speaker, earbuds, USB DAC",
-                    keywords = listOf("smart eq", "auto eq", "equalizer auto", "earbuds eq", "speaker eq", "dac", "output device", "khud badle eq"),
+                    keywords = listOf("smart eq", "auto eq", "equalizer auto", "earbuds eq", "speaker eq", "dac", "output device", "khud badle eq", "headphone tuning", "earphone setting", "earbuds profile", "awaaz set"),
                     icon = Icons.Rounded.Tune,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -1957,10 +1958,52 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.wrapped",
-                    title = "Wrapped stats card",
-                    subtitle = "Your listening stats as a shareable card",
-                    keywords = listOf("wrapped", "stats card", "listening stats", "mera saal", "top songs", "share stats"),
+                    title = "Wrapped Film",
+                    subtitle = "Saal ka sunna film jaisa, auto-playing story",
+                    keywords = listOf("wrapped", "stats card", "listening stats", "mera saal", "top songs", "share stats", "wrapped film", "saal ka sunna", "story"),
                     icon = Icons.Rounded.BarChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.smart_crossfade_pro",
+                    title = "Smart Crossfade Pro",
+                    subtitle = "Beat mila ke gaana badle - DJ blends between songs",
+                    keywords = listOf("smart crossfade", "crossfade pro", "beat match", "beat mila ke", "dj transition", "gaana badle", "automix", "blend"),
+                    icon = Icons.Rounded.SwapHoriz,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.offline_ai_playlist",
+                    title = "Offline AI Playlist",
+                    subtitle = "Bina net taste se playlist - downloads + device songs",
+                    keywords = listOf("offline playlist", "offline ai", "bina net playlist", "no internet songs", "taste playlist", "downloads playlist"),
+                    icon = Icons.Rounded.CloudDownload,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.sleep_sound_studio",
+                    title = "Sleep Sound Studio",
+                    subtitle = "Baarish, hawa, samundar, aag - mix + sleep timer",
+                    keywords = listOf("sleep sound", "sleep studio", "baarish sound", "rain sound", "hawa", "ocean sound", "neend sound", "nature sound", "white noise"),
+                    icon = Icons.Rounded.Bedtime,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1985,9 +2028,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.concert",
-                    title = "Concert mode Pro",
-                    subtitle = "Full-screen colour stage that pulses with the song",
-                    keywords = listOf("concert", "concert mode", "concert pro", "strobe", "colour stage", "rang", "visual", "stage", "party screen"),
+                    title = "Concert Live - stadium sound",
+                    subtitle = "Stadium goonj + crowd + full-screen colour stage",
+                    keywords = listOf("concert", "concert mode", "concert pro", "strobe", "colour stage", "rang", "visual", "stage", "party screen", "concert live", "stadium", "crowd", "goonj"),
                     icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
