@@ -113,6 +113,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -803,6 +804,14 @@ fun FeedScreen(
                         // paths depend only on viewport geometry, so they are
                         // built once per size/inset change instead of being
                         // re-allocated on every scroll frame.
+                        // The mask belongs to the first item's rounded top
+                        // corners, so it must travel with that item: painted
+                        // at a fixed viewport position it carved a black
+                        // rounded notch into the straight left/right edges
+                        // of the Infinite Radio card as it scrolled up under
+                        // the floating header. Translating in the draw phase
+                        // (layoutInfo is a snapshot read there) moves it 1:1
+                        // with the content, no recomposition, paths cached.
                         .drawWithCache {
                             val left = feedCornerInsetPx
                             val right = size.width - feedCornerInsetPx
@@ -842,12 +851,25 @@ fun FeedScreen(
                                 lineTo(right, top)
                                 close()
                             } else null
+                            // First item rests 8.dp below `top` (the list's
+                            // top content padding); any offset from there is
+                            // exactly how far the mask shifts with it.
+                            val firstItemRestTopPx = top + 8.dp.toPx()
                             onDrawWithContent {
                                 drawContent()
                                 if (topLeft != null && topRight != null) {
-                                    drawRect(mask, Offset.Zero, Size(left, top + radius))
-                                    drawPath(topLeft, mask)
-                                    drawPath(topRight, mask)
+                                    val firstItemTopPx = listState.layoutInfo.visibleItemsInfo
+                                        .firstOrNull { it.index == 0 }?.offset
+                                    if (firstItemTopPx != null) {
+                                        val shiftPx = firstItemTopPx - firstItemRestTopPx
+                                        if (top + radius + shiftPx > 0f) {
+                                            withTransform({ translate(top = shiftPx) }) {
+                                                drawRect(mask, Offset.Zero, Size(left, top + radius))
+                                                drawPath(topLeft, mask)
+                                                drawPath(topRight, mask)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         },
