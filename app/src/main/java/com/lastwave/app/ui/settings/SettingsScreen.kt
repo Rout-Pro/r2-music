@@ -500,6 +500,7 @@ fun SettingsScreen(
     onOpenJam: () -> Unit = {},
     onOpenCompanion: () -> Unit = {},
     onOpenR2Extras: () -> Unit = {},
+    onOpenDeviceSongs: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
     jamViewModel: LastWaveJamViewModel = hiltViewModel(),
 ) {
@@ -607,6 +608,7 @@ fun SettingsScreen(
     var showRingtoneCutter by remember { mutableStateOf(false) }
     var showMixerPro by remember { mutableStateOf(false) }
     var showMixerEqualizer by remember { mutableStateOf(false) }
+    var showAutoEq by remember { mutableStateOf(false) }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
@@ -772,6 +774,9 @@ fun SettingsScreen(
                         entry.id.startsWith("r2extras.") -> { onOpenR2Extras(); return@SettingsSearchResultsList }
                         entry.id.startsWith("room.") -> { onOpenJam(); return@SettingsSearchResultsList }
                         entry.id == "audio.mixer" -> { showMixerPro = true; return@SettingsSearchResultsList }
+                        entry.id == "audio.equalizer" -> { showMixerEqualizer = true; return@SettingsSearchResultsList }
+                        entry.id == "audio.autoeq" -> { showAutoEq = true; return@SettingsSearchResultsList }
+                        entry.id == "root.device_songs" -> { onOpenDeviceSongs(); return@SettingsSearchResultsList }
                     }
                     activeTab = entry.parentTab.takeUnless { it == SettingsTab.ROOT }
                     activeScrobbler = when (entry.id.substringBefore('.')) {
@@ -3383,8 +3388,11 @@ fun SettingsScreen(
     if (showMixerEqualizer) {
         EqualizerDialog(
             onDismiss = { showMixerEqualizer = false },
-            onOpenAutoEq = { showMixerEqualizer = false },
+            onOpenAutoEq = { showMixerEqualizer = false; showAutoEq = true },
         )
+    }
+    if (showAutoEq) {
+        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(onDismiss = { showAutoEq = false })
     }
     if (showRingtoneCutter) {
         com.lastwave.app.ui.ringtone.RingtoneCutterSheet(onDismiss = { showRingtoneCutter = false })
