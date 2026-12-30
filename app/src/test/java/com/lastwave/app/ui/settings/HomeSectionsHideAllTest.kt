@@ -36,8 +36,10 @@ class HomeSectionsHideAllTest {
     }
 
     @Test
-    fun hideAllSavedBeforeTheChipToggleExistedStillCountsAsHideAll() {
-        assertThat(areAllHomeSectionsHidden(allIds - HOME_CHIPS_SECTION)).isTrue()
+    fun hideAllSavedWithTheRemovedChipToggleStillCountsAsHideAll() {
+        // v2.6.5 removed the Home chips row; a saved "home_chips" hidden id
+        // from older versions must not break hide-all detection.
+        assertThat(areAllHomeSectionsHidden(allIds + "home_chips")).isTrue()
     }
 
     @Test
