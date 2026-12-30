@@ -4,7 +4,6 @@ import com.lastwave.app.ui.common.GlassAlertDialog
 
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import com.lastwave.app.playback.toPlayableTrack
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,8 +62,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.People
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -150,12 +147,10 @@ import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.local.HomeSection
 import com.lastwave.app.data.local.DEFAULT_SECTION_ORDER
-import com.lastwave.app.ui.settings.HOME_CHIPS_SECTION
 import com.lastwave.app.ui.settings.areAllHomeSectionsHidden
 import com.lastwave.app.ui.settings.shouldRequestNextHomePage
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.music.HomeChip
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.playback.PlayableTrack
@@ -243,9 +238,6 @@ fun FeedScreen(
     val homeSectionsOrder by viewModel.homeSectionsOrder.collectAsStateWithLifecycle()
     val pinnedHomeSections by viewModel.pinnedHomeSections.collectAsStateWithLifecycle()
     var sectionMenuTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var showZenJamSheet by remember { mutableStateOf(false) }
-    var showZenEqSheet by remember { mutableStateOf(false) }
-    var showZenAutoEqSheet by remember { mutableStateOf(false) }
     val podcastsEnabled by viewModel.podcastsEnabled.collectAsStateWithLifecycle()
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
@@ -330,19 +322,6 @@ fun FeedScreen(
         if (isOnline && wantsNextPage && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
             viewModel.loadMoreHomeShelves()
         }
-    }
-    val greeting = remember {
-        when (java.time.LocalTime.now().hour) {
-            in 5..11 -> context.getString(R.string.feed_greeting_morning)
-            in 12..16 -> context.getString(R.string.feed_greeting_afternoon)
-            in 17..21 -> context.getString(R.string.feed_greeting_evening)
-            else -> context.getString(R.string.feed_greeting_night)
-        }
-    }
-    val formattedDate = remember {
-        try {
-            java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE, MMMM d"))
-        } catch (_: Exception) { "" }
     }
     LaunchedEffect(state.error, hasFeedContent, isOnline) {
         // Offline home already explains itself; a retry snackbar over it is noise.
@@ -772,7 +751,6 @@ fun FeedScreen(
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
-                val isHeroGreetingVisible = showSynthetic && !allSectionsHidden
                 val isInfiniteRadioVisible = showSynthetic && !allSectionsHidden &&
                     (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
@@ -987,103 +965,6 @@ fun FeedScreen(
                             }
                         }
                     } else {
-                        if (isHeroGreetingVisible) {
-                            item(key = "hero_greeting", contentType = "hero_greeting") {
-                                ExpressiveGreetingHeader(
-                                    greeting = greeting,
-                                    formattedDate = formattedDate,
-                                )
-                            }
-                        }
-
-                        // Zen (Preview v10): glass-look search pill + R2 Extras.
-                        // Inline in captured content, so no backdrop sampling
-                        // (crash lesson): translucent tint + hairline + rim.
-                        item(key = "zen_search_extras", contentType = "zen_search_extras") {
-                            Column(
-                                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
-                            ) {
-                                Surface(
-                                    onClick = onOpenSearch,
-                                    shape = RoundedCornerShape(50),
-                                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                    shadowElevation = 2.dp,
-                                    modifier = Modifier.fillMaxWidth().height(54.dp),
-                                ) {
-                                    Row(
-                                        Modifier.fillMaxSize().padding(horizontal = 18.dp),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                    ) {
-                                        Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
-                                        Text(
-                                            "Search songs, artists, albums…",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                    Text(
-                                        "R2 Extras",
-                                        style = MaterialTheme.typography.titleLarge,
-                                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    Text(
-                                        "Open ›",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.clip(RoundedCornerShape(50)).clickable { onOpenSettings() }.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    )
-                                }
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    listOf(
-                                        Triple(Icons.Rounded.People, "Jam Room", "Listen together"),
-                                        Triple(Icons.Rounded.Tune, "Equalizer", "Shape your sound"),
-                                    ).forEachIndexed { idx, (icon, title, subtitle) ->
-                                        Surface(
-                                            onClick = { if (idx == 0) showZenJamSheet = true else showZenEqSheet = true },
-                                            shape = RoundedCornerShape(24.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainer,
-                                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                                            shadowElevation = 1.dp,
-                                            modifier = Modifier.weight(1f),
-                                        ) {
-                                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                Box(
-                                                    Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
-                                                }
-                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                    Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                                                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // On-device music is a first-class home entry, not
-                        // buried in Library: same card when online, and the
-                        // whole home when offline (see OfflineFeedContent).
-                        item(key = "device_songs", contentType = "device_songs") {
-                            DeviceSongsCard(
-                                songCount = deviceSongCount,
-                                onClick = onOpenDeviceSongs,
-                                modifier = Modifier.padding(horizontal = 8.dp)
-                                    .padding(bottom = 8.dp),
-                            )
-                        }
-
                         if (isInfiniteRadioVisible) {
                             feedSectionItem(key = "infinite_radio", contentType = "infinite_radio") {
                                 if (combinedQuickPicks.isEmpty()) {
@@ -1679,11 +1560,7 @@ fun FeedScreen(
                                                 title = state.feedData.podcastShelfTitle
                                                     ?.takeIf { it.isNotBlank() }
                                                     ?: stringResource(R.string.podcasts_title),
-                                                onActionClick = {
-                                                    val chip = state.homeChips.firstOrNull { it.title.equals("Podcasts", ignoreCase = true) }
-                                                        ?: HomeChip(title = "Podcasts", params = "ggMPOg1mZWVkX3BvZGNhc3Rz")
-                                                    viewModel.onHomeChipSelected(chip)
-                                                },
+                                                onActionClick = onOpenPodcasts,
                                                 onLongClick = { sectionMenuTarget = "podcast_shelf" to "Podcasts" },
                                             )
                                             Spacer(Modifier.height(8.dp))
@@ -1819,7 +1696,9 @@ fun FeedScreen(
             // Floating header on top of the feed: "R2 Music" text and the
             // search/settings icons float with no glass bar behind them;
             // content scrolls underneath through a top gradient blur/fade.
-            // The pinned chip row keeps its own pills, also floating.
+            // Home stays clean (v2.6.5): no chips row, greeting hero,
+            // search bar, R2 Extras or Device Songs cards here - search
+            // is the header icon, the rest live in Library/Settings.
             Column(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -1837,18 +1716,6 @@ fun FeedScreen(
                     HeaderActionIcon(Icons.Rounded.Settings, stringResource(R.string.settings), onOpenSettings, floating = true)
                 },
             )
-            // An active filter keeps its chips, or there would be no way back to the full Home.
-            if (state.homeChips.isNotEmpty() && (HOME_CHIPS_SECTION !in hiddenSections || state.isChipActive)) {
-                // No strip behind the chips either: feed content scrolls
-                // behind the floating header and chip pills alike.
-                Box(Modifier.fillMaxWidth()) {
-                    PinnedChipsBar(
-                        chips = state.homeChips,
-                        selectedChip = state.selectedChip,
-                        onChipClick = viewModel::onHomeChipSelected,
-                    )
-                }
-            }
             }
     }
         SnackbarHost(
@@ -1861,19 +1728,6 @@ fun FeedScreen(
     }
     }
 
-
-    if (showZenJamSheet) {
-        com.lastwave.app.ui.jam.LastWaveJamSheet(onDismiss = { showZenJamSheet = false })
-    }
-    if (showZenEqSheet) {
-        com.lastwave.app.ui.settings.EqualizerDialog(
-            onDismiss = { showZenEqSheet = false },
-            onOpenAutoEq = { showZenEqSheet = false; showZenAutoEqSheet = true },
-        )
-    }
-    if (showZenAutoEqSheet) {
-        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(onDismiss = { showZenAutoEqSheet = false })
-    }
 
     menuTrack?.let { track ->
         TrackContextMenuSheet(
