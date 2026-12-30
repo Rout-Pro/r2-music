@@ -535,6 +535,7 @@ private fun KeptSettings(
                             onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
                             onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
                             onOpenR2Extras = { navController.navigate(Screen.R2Extras.route) },
+                            onOpenDeviceSongs = { navController.navigate(Screen.DeviceSongs.route) },
                         )
                     }
                 }
