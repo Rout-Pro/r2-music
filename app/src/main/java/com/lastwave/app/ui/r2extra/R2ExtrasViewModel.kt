@@ -35,6 +35,7 @@ class R2ExtrasViewModel @Inject constructor(
     private val themePreferences: com.lastwave.app.data.local.ThemePreferences,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
     private val downloadedTrackDao: com.lastwave.app.data.local.db.DownloadedTrackDao,
+    private val trackDownloadManager: com.lastwave.app.data.download.TrackDownloadManager,
 ) : ViewModel() {
 
     val dataSaverMode: StateFlow<Boolean> = settingsPreferences.settings
@@ -183,6 +184,11 @@ class R2ExtrasViewModel @Inject constructor(
     val translationLanguage: StateFlow<String> = settingsPreferences.settings
         .map { it.translationLanguage }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
+
+    /** Lyrics Karaoke word-by-word wipe in the player (existing engine). */
+    fun setWordByWordLyrics(enabled: Boolean) {
+        viewModelScope.launch { settingsPreferences.setWordByWordLyrics(enabled) }
+    }
 
     fun setLyricsLanguage(code: String) {
         viewModelScope.launch { settingsPreferences.setTranslationLanguage(code) }
@@ -643,6 +649,392 @@ class R2ExtrasViewModel @Inject constructor(
                 )
             }
             _offlinePlaylist.value = OfflinePlaylistState.Done(ranked.size, saved)
+        }
+    }
+
+
+    // ---- Pro pack (v2.6.7): Smart Shuffle Pro, Offline Smart Download,
+    // Playlist AI Cover. Crossfade Beat Match / Sleep Timer Fade /
+    // Visualizer / Karaoke vocals / Widget Pro extend their existing
+    // engines from the cards - no duplicate engines here.
+
+    sealed interface SmartShuffleState {
+        data object Idle : SmartShuffleState
+        data object Working : SmartShuffleState
+        data class Done(val message: String) : SmartShuffleState
+        data class Failed(val message: String) : SmartShuffleState
+    }
+
+    private val _smartShuffle = MutableStateFlow<SmartShuffleState>(SmartShuffleState.Idle)
+    val smartShuffle: StateFlow<SmartShuffleState> = _smartShuffle.asStateFlow()
+
+    /**
+     * Smart Shuffle Pro: reorders only the upcoming queue (the playing song
+     * never moves) so the same artist does not repeat back-to-back.
+     * "favourites" also pulls your most-played songs earlier, "fresh" pulls
+     * the least-played earlier, "spread" is pure artist-spread shuffle.
+     * Random shuffle is switched off first, otherwise the player would play
+     * its own shuffled order and ignore this one. Honest limit: only songs
+     * already in the queue are reordered; radio songs added later are not.
+     */
+    fun applySmartShufflePro(mode: String) {
+        if (_smartShuffle.value is SmartShuffleState.Working) return
+        _smartShuffle.value = SmartShuffleState.Working
+        viewModelScope.launch {
+            val before = musicPlayer.state.value
+            if (before.isCasting) {
+                _smartShuffle.value = SmartShuffleState.Failed(
+                    "Cast par Smart Shuffle nahi lagta - phone par play karke try karo.",
+                )
+                return@launch
+            }
+            if (before.isCrossfading) {
+                _smartShuffle.value = SmartShuffleState.Failed(
+                    "Gaana badal raha hai - 2 second ruk ke phir tap karo.",
+                )
+                return@launch
+            }
+            if (before.currentIndex < 0 || before.queue.size - before.currentIndex - 1 < 3) {
+                _smartShuffle.value = SmartShuffleState.Failed(
+                    "Queue mein aage kam se kam 3 gaane chahiye. Pehle ek playlist ya album play karo.",
+                )
+                return@launch
+            }
+            val playingKey = before.current?.let { "${it.title}|${it.artist}" }
+            if (before.shuffleEnabled) {
+                // Disabling one-time shuffle restores the original queue
+                // order on the player, so reorder only after that settles
+                // and re-read the queue we are about to move.
+                musicPlayer.setShuffleEnabled(false)
+                kotlinx.coroutines.delay(180)
+            }
+            val snapshot = musicPlayer.state.value
+            val currentIndex = snapshot.currentIndex
+            if (currentIndex < 0 ||
+                snapshot.current?.let { "${it.title}|${it.artist}" } != playingKey ||
+                snapshot.queue.size - currentIndex - 1 < 3
+            ) {
+                _smartShuffle.value = SmartShuffleState.Failed(
+                    "Queue badal gaya - phir se tap karo.",
+                )
+                return@launch
+            }
+            val taste = runCatching { listeningHistoryDao.getTrackSummaries() }
+                .getOrDefault(emptyList())
+                .associate { "${it.title.lowercase()}|${it.artist.lowercase()}" to it.playCount }
+            fun plays(index: Int): Long {
+                val track = snapshot.queue[index]
+                return taste["${track.title.lowercase()}|${track.artist.lowercase()}"] ?: 0L
+            }
+            val remaining = (currentIndex + 1 until snapshot.queue.size).toMutableList()
+            val ordered = mutableListOf<Int>()
+            var lastArtist = snapshot.current?.artist?.lowercase().orEmpty()
+            val random = kotlin.random.Random(System.nanoTime())
+            while (remaining.isNotEmpty()) {
+                val spread = remaining.filter {
+                    snapshot.queue[it].artist.lowercase() != lastArtist
+                }.ifEmpty { remaining }
+                val pick = when (mode) {
+                    "favourites" -> spread.sortedByDescending { plays(it) }
+                        .take(3).random(random)
+                    "fresh" -> spread.sortedBy { plays(it) }
+                        .take(3).random(random)
+                    else -> spread.random(random)
+                }
+                remaining.remove(pick)
+                ordered += pick
+                lastArtist = snapshot.queue[pick].artist.lowercase()
+            }
+            // Apply with the player's own move (same path as queue drag):
+            // current song and playback position are untouched.
+            val working = snapshot.queue.indices.toMutableList()
+            ordered.forEachIndexed { offset, desiredIndex ->
+                val targetPos = currentIndex + 1 + offset
+                val fromPos = working.indexOf(desiredIndex)
+                if (fromPos >= 0 && fromPos != targetPos) {
+                    musicPlayer.moveQueueItem(fromPos, targetPos)
+                    working.removeAt(fromPos)
+                    working.add(targetPos, desiredIndex)
+                }
+            }
+            val label = when (mode) {
+                "favourites" -> "Favourites first"
+                "fresh" -> "Fresh mix"
+                else -> "Artist-spread"
+            }
+            _smartShuffle.value = SmartShuffleState.Done(
+                "$label lag gaya - aage ke ${ordered.size} gaane smart order mein hain, " +
+                    "ek hi artist back-to-back nahi aayega. Random shuffle off hai.",
+            )
+        }
+    }
+
+    sealed interface SmartDownloadState {
+        data object Idle : SmartDownloadState
+        data object Working : SmartDownloadState
+        data class Done(val message: String) : SmartDownloadState
+        data class Failed(val message: String) : SmartDownloadState
+    }
+
+    private val _smartDownload = MutableStateFlow<SmartDownloadState>(SmartDownloadState.Idle)
+    val smartDownload: StateFlow<SmartDownloadState> = _smartDownload.asStateFlow()
+
+    /**
+     * Offline Smart Download: queues your most-played songs that are not
+     * downloaded yet through the existing download engine (same quality
+     * setting as manual downloads). Honest limit: it needs internet now to
+     * fetch them; afterwards they play fully offline.
+     */
+    fun smartDownloadTopSongs(wifiOnly: Boolean, limit: Int = 20) {
+        if (_smartDownload.value is SmartDownloadState.Working) return
+        _smartDownload.value = SmartDownloadState.Working
+        viewModelScope.launch {
+            if (wifiOnly && !isOnWifi()) {
+                _smartDownload.value = SmartDownloadState.Failed(
+                    "Wi-Fi only on hai aur abhi Wi-Fi par nahi ho - Wi-Fi se connect karke phir tap karo, " +
+                        "ya Wi-Fi only off kar do.",
+                )
+                return@launch
+            }
+            val summaries = runCatching { listeningHistoryDao.getTrackSummaries() }
+                .getOrDefault(emptyList())
+                .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
+                .sortedWith(
+                    compareByDescending<com.lastwave.app.data.local.db.ListeningTrackSummary> { it.playCount }
+                        .thenByDescending { it.lastPlayedAtMillis },
+                )
+            if (summaries.isEmpty()) {
+                _smartDownload.value = SmartDownloadState.Failed(
+                    "Abhi listening history nahi hai - kuch gaane play karo, phir smart download " +
+                        "aapke top songs khud chunega.",
+                )
+                return@launch
+            }
+            val downloadedKeys = runCatching { downloadedTrackDao.getAllList() }
+                .getOrDefault(emptyList())
+                .map { "${it.title.lowercase()}|${it.artist.lowercase()}" }
+                .toSet()
+            val candidates = summaries
+                .filter { "${it.title.lowercase()}|${it.artist.lowercase()}" !in downloadedKeys }
+                .take(limit.coerceIn(1, 50))
+            if (candidates.isEmpty()) {
+                _smartDownload.value = SmartDownloadState.Done(
+                    "Aapke top songs pehle se downloaded hain - offline ready hai.",
+                )
+                return@launch
+            }
+            candidates.forEach { summary ->
+                trackDownloadManager.downloadTrack(
+                    title = summary.title,
+                    artist = summary.artist,
+                    album = summary.album.takeIf { it.isNotBlank() },
+                )
+            }
+            _smartDownload.value = SmartDownloadState.Done(
+                "${candidates.size} top songs download queue mein lag gaye. " +
+                    "Progress Downloads mein dikhega; ho jaane par bina net chalenge.",
+            )
+        }
+    }
+
+    private fun isOnWifi(): Boolean = runCatching {
+        val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+            as? android.net.ConnectivityManager ?: return@runCatching false
+        val network = manager.activeNetwork ?: return@runCatching false
+        val caps = manager.getNetworkCapabilities(network) ?: return@runCatching false
+        caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) ||
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)
+    }.getOrDefault(false)
+
+    sealed interface AiCoverState {
+        data object Idle : AiCoverState
+        data object Working : AiCoverState
+        data class Done(val message: String) : AiCoverState
+        data class Failed(val message: String) : AiCoverState
+    }
+
+    private val _aiCover = MutableStateFlow<AiCoverState>(AiCoverState.Idle)
+    val aiCover: StateFlow<AiCoverState> = _aiCover.asStateFlow()
+
+    /**
+     * Playlist AI Cover: renders a cover on the phone from the playlist
+     * name + its artists (deterministic palette, gradient, equalizer bars,
+     * title) and sets it as the playlist's custom cover. Honest limit:
+     * there is no cloud image-AI model configured, so this is generated
+     * artwork on-device - no internet, no fake "AI photo" claim in-card.
+     */
+    fun generatePlaylistAiCover(playlist: SavedPlaylist, style: String) {
+        if (_aiCover.value is AiCoverState.Working) return
+        _aiCover.value = AiCoverState.Working
+        viewModelScope.launch {
+            val uri = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching { renderPlaylistCover(playlist, style) }.getOrNull()
+            }
+            if (uri == null) {
+                _aiCover.value = AiCoverState.Failed(
+                    "Cover ban nahi paya - phir se try karo.",
+                )
+                return@launch
+            }
+            val saved = runCatching { playlistRepository.setCustomCover(playlist.id, uri) }
+                .getOrNull()
+            _aiCover.value = if (saved != null) {
+                AiCoverState.Done(
+                    "\"${playlist.title}\" ka naya cover lag gaya - Playlists mein dekho.",
+                )
+            } else {
+                AiCoverState.Failed("Cover save nahi hua - playlist shayad delete ho gayi hai.")
+            }
+        }
+    }
+
+    fun removePlaylistAiCover(playlist: SavedPlaylist) {
+        viewModelScope.launch {
+            runCatching { playlistRepository.setCustomCover(playlist.id, null) }
+            _aiCover.value = AiCoverState.Done(
+                "\"${playlist.title}\" ka cover hata diya - ab pehle gaane ki photo dikhegi.",
+            )
+        }
+    }
+
+    private fun renderPlaylistCover(playlist: SavedPlaylist, style: String): String {
+        val size = 1024
+        val seedText = playlist.title + "|" +
+            playlist.tracks.take(12).joinToString(",") { it.artist }
+        val seed = seedText.hashCode()
+        val random = kotlin.random.Random(seed.toLong())
+        val baseHue = ((seed % 360) + 360) % 360f
+        fun hsv(hue: Float, sat: Float, value: Float): Int =
+            android.graphics.Color.HSVToColor(
+                floatArrayOf(((hue % 360f) + 360f) % 360f, sat, value),
+            )
+        val bitmap = android.graphics.Bitmap.createBitmap(
+            size, size, android.graphics.Bitmap.Config.ARGB_8888,
+        )
+        try {
+            val canvas = android.graphics.Canvas(bitmap)
+            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+            when (style) {
+                "neon" -> {
+                    canvas.drawColor(hsv(baseHue, 0.55f, 0.10f))
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    for (ring in 0 until 5) {
+                        paint.strokeWidth = 10f - ring
+                        paint.color = hsv(baseHue + ring * 36f, 0.85f, 0.95f)
+                        paint.alpha = 200 - ring * 32
+                        val r = 150f + ring * 78f
+                        canvas.drawCircle(size * 0.72f, size * 0.30f, r, paint)
+                    }
+                    paint.style = android.graphics.Paint.Style.FILL
+                }
+                "minimal" -> {
+                    canvas.drawColor(hsv(baseHue, 0.35f, 0.16f))
+                    paint.style = android.graphics.Paint.Style.STROKE
+                    paint.strokeWidth = 6f
+                    paint.color = hsv(baseHue, 0.45f, 0.92f)
+                    paint.alpha = 220
+                    canvas.drawCircle(size / 2f, size * 0.38f, 190f, paint)
+                    paint.style = android.graphics.Paint.Style.FILL
+                    paint.alpha = 255
+                    canvas.drawCircle(size / 2f, size * 0.38f, 26f, paint)
+                }
+                else -> {
+                    paint.shader = android.graphics.LinearGradient(
+                        0f, 0f, size.toFloat(), size.toFloat(),
+                        intArrayOf(
+                            hsv(baseHue, 0.78f, 0.62f),
+                            hsv(baseHue + 55f, 0.82f, 0.42f),
+                            hsv(baseHue + 120f, 0.70f, 0.24f),
+                        ),
+                        null,
+                        android.graphics.Shader.TileMode.CLAMP,
+                    )
+                    canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), paint)
+                    paint.shader = null
+                    for (blob in 0 until 6) {
+                        paint.color = hsv(baseHue + blob * 42f, 0.65f, 0.9f)
+                        paint.alpha = 46
+                        canvas.drawCircle(
+                            random.nextFloat() * size,
+                            random.nextFloat() * size * 0.7f,
+                            120f + random.nextFloat() * 260f,
+                            paint,
+                        )
+                    }
+                    paint.alpha = 255
+                }
+            }
+            // Equalizer bars along the bottom, heights from the same seed so
+            // a playlist always regenerates its own cover.
+            paint.color = android.graphics.Color.WHITE
+            val bars = 28
+            val barWidth = size.toFloat() / bars
+            for (bar in 0 until bars) {
+                val level = 0.25f + random.nextFloat() * 0.75f
+                paint.alpha = 90 + (level * 120).toInt()
+                val barHeight = 60f + level * 170f
+                canvas.drawRoundRect(
+                    bar * barWidth + barWidth * 0.22f,
+                    size - barHeight,
+                    (bar + 1) * barWidth - barWidth * 0.22f,
+                    size.toFloat(),
+                    18f, 18f, paint,
+                )
+            }
+            paint.alpha = 255
+            // Title, wrapped to at most two lines.
+            paint.color = android.graphics.Color.WHITE
+            paint.typeface = android.graphics.Typeface.create(
+                android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD,
+            )
+            paint.textSize = 96f
+            val maxWidth = size - 140f
+            val words = playlist.title.trim().ifBlank { "My Playlist" }.split(" ")
+            val lines = mutableListOf<String>()
+            var line = ""
+            for (word in words) {
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (paint.measureText(candidate) <= maxWidth || line.isEmpty()) {
+                    line = candidate
+                } else {
+                    lines += line
+                    line = word
+                    if (lines.size == 2) break
+                }
+            }
+            if (lines.size < 2 && line.isNotEmpty()) lines += line
+            var textY = if (style == "minimal") size * 0.68f else size * 0.58f
+            lines.take(2).forEach { titleLine ->
+                var drawn = titleLine
+                while (paint.measureText(drawn) > maxWidth && drawn.length > 4) {
+                    drawn = drawn.dropLast(2)
+                }
+                if (drawn != titleLine) drawn = drawn.trimEnd() + "..."
+                canvas.drawText(drawn, 70f, textY, paint)
+                textY += 112f
+            }
+            paint.typeface = android.graphics.Typeface.DEFAULT
+            paint.textSize = 42f
+            paint.alpha = 215
+            val songCount = playlist.tracks.size
+            canvas.drawText(
+                "$songCount songs - R2 Music",
+                72f, textY + 6f, paint,
+            )
+            val dir = java.io.File(context.filesDir, "playlist_covers").apply { mkdirs() }
+            // Seed in the name: same playlist+style regenerates the same
+            // file (cache stays correct), changed tracks get a fresh URI
+            // so Coil never shows the stale cover.
+            val file = java.io.File(
+                dir,
+                "cover_${playlist.id}_${style}_${seed.toUInt().toString(16)}.png",
+            )
+            java.io.FileOutputStream(file).use { out ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            }
+            return android.net.Uri.fromFile(file).toString()
+        } finally {
+            bitmap.recycle()
         }
     }
 

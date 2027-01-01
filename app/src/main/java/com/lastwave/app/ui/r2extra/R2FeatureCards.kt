@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.time.LocalDate
+import kotlinx.coroutines.launch
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -347,33 +348,72 @@ internal fun CarModeCard(onOpen: () -> Unit) {
 @Composable
 internal fun GlassWidgetCard() {
     val context = LocalContext.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    fun pinWidget(providerClass: Class<*>, label: String) {
+        val manager = AppWidgetManager.getInstance(context)
+        val provider = ComponentName(context, providerClass)
+        val requested = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
+            manager.isRequestPinAppWidgetSupported &&
+            runCatching { manager.requestPinAppWidget(provider, null, null) }
+                .getOrDefault(false)
+        if (!requested) {
+            Toast.makeText(
+                context,
+                "Home screen long-press karo, Widgets tap karo, R2 Music ka $label widget chuno",
+                Toast.LENGTH_LONG,
+            ).show()
+        }
+    }
     ExtrasCard(
         icon = Icons.Rounded.Widgets,
-        title = "Glass home-screen widget",
-        subtitle = "Liquid glass player widget for your home screen",
+        title = "Widget Pro",
+        subtitle = "Glass, Strip, Circular, Library aur Lyrics - 5 home-screen widgets",
     ) {
-        Button(
+        val widgets = listOf(
+            "Glass widget" to com.lastwave.app.widget.wave.WaveGlassWidgetProvider::class.java,
+            "Strip widget" to com.lastwave.app.widget.wave.WaveStripWidgetProvider::class.java,
+            "Circular widget" to com.lastwave.app.widget.wave.WaveCircularWidgetProvider::class.java,
+            "Library widget" to com.lastwave.app.widget.wave.WaveLibraryWidgetProvider::class.java,
+            "Lyrics widget" to com.lastwave.app.widget.wave.WaveLyricsWidgetProvider::class.java,
+        )
+        widgets.forEachIndexed { index, (label, providerClass) ->
+            if (index == 0) {
+                Button(
+                    onClick = { pinWidget(providerClass, label) },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Add $label") }
+            } else {
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = { pinWidget(providerClass, label) },
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Add $label") }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.material3.OutlinedButton(
             onClick = {
-                val manager = AppWidgetManager.getInstance(context)
-                val provider = ComponentName(
-                    context,
-                    com.lastwave.app.widget.wave.WaveGlassWidgetProvider::class.java,
-                )
-                val requested = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                    manager.isRequestPinAppWidgetSupported &&
-                    runCatching { manager.requestPinAppWidget(provider, null, null) }
-                        .getOrDefault(false)
-                if (!requested) {
-                    Toast.makeText(
-                        context,
-                        "Long-press the home screen, tap Widgets, and pick the R2 Music glass widget",
-                        Toast.LENGTH_LONG,
-                    ).show()
+                scope.launch {
+                    runCatching {
+                        com.lastwave.app.widget.wave.WaveWidgetUpdater.refresh(context)
+                    }
                 }
+                Toast.makeText(context, "Widgets refresh ho gaye", Toast.LENGTH_SHORT).show()
             },
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Add glass widget") }
+        ) { Text("Widgets refresh karo") }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            "Har widget gaana, cover aur play/pause home screen se chalata hai. " +
+                "Kuch launchers direct add nahi karne dete - tab upar wala lamba " +
+                "tareeka (long-press, Widgets) kaam karega. Widget ka size launcher " +
+                "mein kheench ke badal sakte ho.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

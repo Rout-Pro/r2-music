@@ -393,8 +393,9 @@ fun HomeScreen(
                                 }
                             },
                         ) { rowIndex, row ->
-                            Box {
-                                when (row) {
+                            // No wrapper Box per row: one less layout node
+                            // for every visible row while scrolling.
+                            when (row) {
                                     is HomeRow.DateHeader -> DateHeaderRow(row.label)
                                     is HomeRow.Track -> TrackRow(
                                         track = row.track,
@@ -430,7 +431,6 @@ fun HomeScreen(
                                             )
                                         }
                                     )
-                                }
                             }
                         }
 

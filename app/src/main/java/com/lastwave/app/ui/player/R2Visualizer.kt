@@ -7,6 +7,7 @@ import android.media.audiofx.Visualizer
 import android.os.SystemClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,18 +35,33 @@ import kotlin.math.sqrt
 internal object R2VisualizerPrefs {
     private const val PREFS = "r2_music_prefs"
     private const val KEY_ENABLED = "visualizer_enabled"
+    private const val KEY_STYLE = "visualizer_style"
 
     private val _enabled = MutableStateFlow(false)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
+
+    /** Visualizer Pro style: "bars" (original), "wave" or "dots". */
+    private val _style = MutableStateFlow("bars")
+    val style: StateFlow<String> = _style.asStateFlow()
     private var loaded = false
 
     fun init(context: Context) {
         if (loaded) return
         loaded = true
-        _enabled.value = runCatching {
+        runCatching {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            _enabled.value = prefs.getBoolean(KEY_ENABLED, false)
+            _style.value = prefs.getString(KEY_STYLE, "bars") ?: "bars"
+        }
+    }
+
+    fun setStyle(context: Context, style: String) {
+        loaded = true
+        _style.value = style
+        runCatching {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .getBoolean(KEY_ENABLED, false)
-        }.getOrDefault(false)
+                .edit().putString(KEY_STYLE, style).apply()
+        }
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
@@ -123,24 +141,74 @@ internal fun R2VisualizerBars(
         }
     }
 
+    // Style is read in composition (changes rarely); levels are read only
+    // inside the Canvas draw lambda below, so 30 fps FFT updates redraw
+    // without recomposing - same smoothness contract as the original bars.
+    val style by R2VisualizerPrefs.style.collectAsState()
     Canvas(modifier = modifier) {
         if (size.width <= 0f || size.height <= 0f) return@Canvas
         val slot = size.width / BAR_COUNT
-        val barWidth = (slot * 0.55f).coerceAtLeast(2f)
-        val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
-        for (i in 0 until BAR_COUNT) {
-            val level = levels.getOrElse(i) { 0f }.coerceIn(0f, 1f)
-            // A small floor keeps the strip visible (and honest) when paused/flat.
-            val barHeight = max(size.height * 0.06f, size.height * level)
-            drawRoundRect(
-                color = color.copy(alpha = 0.35f + 0.65f * level),
-                topLeft = Offset(
-                    x = slot * i + (slot - barWidth) / 2f,
-                    y = (size.height - barHeight) / 2f,
-                ),
-                size = Size(barWidth, barHeight),
-                cornerRadius = radius,
-            )
+        when (style) {
+            "wave" -> {
+                val midY = size.height / 2f
+                val path = Path()
+                for (i in 0 until BAR_COUNT) {
+                    val level = levels.getOrElse(i) { 0f }.coerceIn(0f, 1f)
+                    val x = slot * i + slot / 2f
+                    val y = midY - (level - 0.06f).coerceAtLeast(0f) * size.height * 0.46f
+                    if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                }
+                drawPath(
+                    path = path,
+                    color = color.copy(alpha = 0.9f),
+                    style = Stroke(width = (slot * 0.22f).coerceAtLeast(2.5f)),
+                )
+                // Mirror under the centre line, fainter, for the pro look.
+                val mirror = Path()
+                for (i in 0 until BAR_COUNT) {
+                    val level = levels.getOrElse(i) { 0f }.coerceIn(0f, 1f)
+                    val x = slot * i + slot / 2f
+                    val y = midY + (level - 0.06f).coerceAtLeast(0f) * size.height * 0.46f
+                    if (i == 0) mirror.moveTo(x, y) else mirror.lineTo(x, y)
+                }
+                drawPath(
+                    path = mirror,
+                    color = color.copy(alpha = 0.35f),
+                    style = Stroke(width = (slot * 0.22f).coerceAtLeast(2.5f)),
+                )
+            }
+            "dots" -> {
+                for (i in 0 until BAR_COUNT) {
+                    val level = levels.getOrElse(i) { 0f }.coerceIn(0f, 1f)
+                    val radius = (slot * 0.16f) + level * slot * 0.34f
+                    drawCircle(
+                        color = color.copy(alpha = 0.35f + 0.65f * level),
+                        radius = radius.coerceAtLeast(2f),
+                        center = Offset(
+                            x = slot * i + slot / 2f,
+                            y = size.height / 2f,
+                        ),
+                    )
+                }
+            }
+            else -> {
+                val barWidth = (slot * 0.55f).coerceAtLeast(2f)
+                val radius = CornerRadius(barWidth / 2f, barWidth / 2f)
+                for (i in 0 until BAR_COUNT) {
+                    val level = levels.getOrElse(i) { 0f }.coerceIn(0f, 1f)
+                    // A small floor keeps the strip visible (and honest) when paused/flat.
+                    val barHeight = max(size.height * 0.06f, size.height * level)
+                    drawRoundRect(
+                        color = color.copy(alpha = 0.35f + 0.65f * level),
+                        topLeft = Offset(
+                            x = slot * i + (slot - barWidth) / 2f,
+                            y = (size.height - barHeight) / 2f,
+                        ),
+                        size = Size(barWidth, barHeight),
+                        cornerRadius = radius,
+                    )
+                }
+            }
         }
     }
 }

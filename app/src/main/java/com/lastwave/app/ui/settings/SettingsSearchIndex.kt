@@ -112,6 +112,7 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Waves
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -1972,9 +1973,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.smart_crossfade_pro",
-                    title = "Smart Crossfade Pro",
+                    title = "Crossfade Beat Match Pro",
                     subtitle = "Beat mila ke gaana badle - DJ blends between songs",
-                    keywords = listOf("smart crossfade", "crossfade pro", "beat match", "beat mila ke", "dj transition", "gaana badle", "automix", "blend"),
+                    keywords = listOf("crossfade beat match", "smart crossfade", "crossfade pro", "beat match", "beat mila ke", "dj transition", "gaana badle", "automix", "blend", "crossfade"),
                     icon = Icons.Rounded.SwapHoriz,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -2182,9 +2183,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "r2extras.glass_widget",
-                    title = "Glass home-screen widget",
-                    subtitle = "Liquid glass player widget for your home screen",
-                    keywords = listOf("widget", "glass widget", "home screen widget", "liquid glass widget", "home par player"),
+                    title = "Widget Pro",
+                    subtitle = "Glass, Strip, Circular, Library aur Lyrics home-screen widgets",
+                    keywords = listOf("widget pro", "widget", "glass widget", "home screen widget", "liquid glass widget", "home par player", "lyrics widget", "strip widget"),
                     icon = Icons.Rounded.Dashboard,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
@@ -2242,6 +2243,90 @@ object SettingsSearchIndex {
                     subtitle = "One-tap sound pills in the player audio controls, full Mixer inside",
                     keywords = listOf("bass boost", "concert hall", "bass badhaao", "hall effect", "goonj", "dhamaka bass"),
                     icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.smart_shuffle_pro",
+                    title = "Smart Shuffle Pro",
+                    subtitle = "Ek hi artist back-to-back nahi - queue smart order mein",
+                    keywords = listOf("smart shuffle", "shuffle pro", "artist spread", "favourites first", "fresh mix", "queue shuffle", "gaane mix order", "shuffle smart"),
+                    icon = Icons.Rounded.Shuffle,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.lyrics_karaoke",
+                    title = "Lyrics Karaoke",
+                    subtitle = "Singer ki awaaz kam, word-by-word lyrics ke saath gao",
+                    keywords = listOf("karaoke", "lyrics karaoke", "vocal kam", "singer voice", "word by word lyrics", "gaana gao", "vocal remover"),
+                    icon = Icons.Rounded.Lyrics,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.visualizer_pro",
+                    title = "Visualizer Pro",
+                    subtitle = "Beat par bars, wave ya dots - player mein live",
+                    keywords = listOf("visualizer", "visualizer pro", "bars", "wave visualizer", "dots", "beat bars", "music visual"),
+                    icon = Icons.Rounded.GraphicEq,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.sleep_timer_fade",
+                    title = "Sleep Timer Fade",
+                    subtitle = "Aakhri 10 second volume dheere-dheere band",
+                    keywords = listOf("sleep timer", "sleep fade", "timer fade", "neend timer", "music band timer", "end of track timer"),
+                    icon = Icons.Rounded.Bedtime,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.playlist_ai_cover",
+                    title = "Playlist AI Cover",
+                    subtitle = "Playlist ke naam aur gaano se naya cover banao",
+                    keywords = listOf("playlist cover", "ai cover", "cover banao", "playlist photo", "cover art", "neon cover"),
+                    icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "R2 Extras",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "r2extras.offline_smart_download",
+                    title = "Offline Smart Download",
+                    subtitle = "Top gaane khud chun ke download, Wi-Fi only option",
+                    keywords = listOf("smart download", "offline download", "top songs download", "wifi download", "bina net download", "auto download"),
+                    icon = Icons.Rounded.CloudDownload,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,

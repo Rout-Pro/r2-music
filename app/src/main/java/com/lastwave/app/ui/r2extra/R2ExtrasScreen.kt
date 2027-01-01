@@ -99,36 +99,50 @@ fun R2ExtrasScreen(
     Column(Modifier.fillMaxSize()) {
         ExpressiveHeader(
             title = "R2 Extras",
-            subtitle = "AI DJ Pro, Spatial Pro, Glass Studio, Sleep Studio and more",
+            subtitle = "Smart Shuffle, Karaoke, Visualizer, Beat Match, Widget Pro and more",
             onBack = onBack,
         )
         LazyColumn(
             Modifier.fillMaxSize().padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
+            // Last card must scroll clear of the floating dock/mini-player.
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                bottom = com.lastwave.app.ui.shell.FloatingNavDefaults.contentBottomPadding(),
+            ),
         ) {
-            item { Spacer(Modifier.height(2.dp)) }
+            item(key = "extras_Spacer", contentType = "extras_card") { Spacer(Modifier.height(2.dp)) }
 
-            item { HiResAudioCard(viewModel) }
+            item(key = "extras_HiResAudioCard", contentType = "extras_card") { HiResAudioCard(viewModel) }
 
-            item { AiDjMoodMixCard(viewModel) }
+            item(key = "extras_AiDjMoodMixCard", contentType = "extras_card") { AiDjMoodMixCard(viewModel) }
 
-            item { GlassThemeCard(viewModel) }
+            item(key = "extras_GlassThemeCard", contentType = "extras_card") { GlassThemeCard(viewModel) }
 
-            item { HeadTrackingSpatialCard(viewModel) }
+            item(key = "extras_HeadTrackingSpatialCard", contentType = "extras_card") { HeadTrackingSpatialCard(viewModel) }
 
-            item { SmartEqAutoCard(viewModel) }
+            item(key = "extras_SmartEqAutoCard", contentType = "extras_card") { SmartEqAutoCard(viewModel) }
 
-            item { MusicVideoModeCard(viewModel) }
+            item(key = "extras_MusicVideoModeCard", contentType = "extras_card") { MusicVideoModeCard(viewModel) }
 
-            item { WrappedStatsCard(onOpenWrapped) }
+            item(key = "extras_WrappedStatsCard", contentType = "extras_card") { WrappedStatsCard(onOpenWrapped) }
 
-            item { SmartCrossfadeProCard(viewModel) }
+            item(key = "extras_SmartShuffleProCard", contentType = "extras_card") { SmartShuffleProCard(viewModel) }
 
-            item { OfflineAiPlaylistCard(viewModel) }
+            item(key = "extras_LyricsKaraokeCard", contentType = "extras_card") { LyricsKaraokeCard(viewModel) }
 
-            item { SleepSoundStudioCard(viewModel) }
+            item(key = "extras_VisualizerProCard", contentType = "extras_card") { VisualizerProCard(viewModel) }
 
-            item {
+            item(key = "extras_SmartCrossfadeProCard", contentType = "extras_card") { SmartCrossfadeProCard(viewModel) }
+
+            item(key = "extras_OfflineSmartDownloadCard", contentType = "extras_card") { OfflineSmartDownloadCard(viewModel) }
+
+            item(key = "extras_OfflineAiPlaylistCard", contentType = "extras_card") { OfflineAiPlaylistCard(viewModel) }
+
+            item(key = "extras_SleepTimerFadeCard", contentType = "extras_card") { SleepTimerFadeCard(viewModel) }
+
+            item(key = "extras_SleepSoundStudioCard", contentType = "extras_card") { SleepSoundStudioCard(viewModel) }
+
+            item(key = "extras_card", contentType = "extras_card") {
                 ExtrasCard(
                     icon = Icons.Rounded.Share,
                     title = "Share R2 Music",
@@ -142,21 +156,23 @@ fun R2ExtrasScreen(
                 }
             }
 
-            item { ConcertLiveCard(viewModel) { showConcert = true } }
+            item(key = "extras_ConcertLiveCard", contentType = "extras_card") { ConcertLiveCard(viewModel) { showConcert = true } }
 
-            item { SongWallpaperCard() }
+            item(key = "extras_SongWallpaperCard", contentType = "extras_card") { SongWallpaperCard() }
 
-            item { SmartAlarmCard(viewModel) }
+            item(key = "extras_SmartAlarmCard", contentType = "extras_card") { SmartAlarmCard(viewModel) }
 
-            item { DownloadQualityCard(viewModel) }
+            item(key = "extras_DownloadQualityCard", contentType = "extras_card") { DownloadQualityCard(viewModel) }
 
-            item { LyricsTranslateCard(viewModel) }
+            item(key = "extras_LyricsTranslateCard", contentType = "extras_card") { LyricsTranslateCard(viewModel) }
 
-            item { PlaylistLockCard(viewModel) }
+            item(key = "extras_PlaylistAiCoverCard", contentType = "extras_card") { PlaylistAiCoverCard(viewModel) }
 
-            item { RecentlyDeletedCard(viewModel) }
+            item(key = "extras_PlaylistLockCard", contentType = "extras_card") { PlaylistLockCard(viewModel) }
 
-            item {
+            item(key = "extras_RecentlyDeletedCard", contentType = "extras_card") { RecentlyDeletedCard(viewModel) }
+
+            item(key = "extras_card2", contentType = "extras_card") {
                 ExtrasCard(
                     icon = Icons.Rounded.GraphicEq,
                     title = "Concert finder",
@@ -171,27 +187,27 @@ fun R2ExtrasScreen(
                 }
             }
 
-            item { SmartPlaylistCard(viewModel) }
+            item(key = "extras_SmartPlaylistCard", contentType = "extras_card") { SmartPlaylistCard(viewModel) }
 
-            item { HistoryCalendarCard(viewModel) }
+            item(key = "extras_HistoryCalendarCard", contentType = "extras_card") { HistoryCalendarCard(viewModel) }
 
-            item { CarModeCard { showCarMode = true } }
+            item(key = "extras_CarModeCard", contentType = "extras_card") { CarModeCard { showCarMode = true } }
 
-            item { GlassWidgetCard() }
+            item(key = "extras_GlassWidgetCard", contentType = "extras_card") { GlassWidgetCard() }
 
-            item { DataSaverCard(viewModel) }
+            item(key = "extras_DataSaverCard", contentType = "extras_card") { DataSaverCard(viewModel) }
 
-            item { VolumeGestureCard(viewModel) }
+            item(key = "extras_VolumeGestureCard", contentType = "extras_card") { VolumeGestureCard(viewModel) }
 
-            item { VoicePlayCard() }
+            item(key = "extras_VoicePlayCard", contentType = "extras_card") { VoicePlayCard() }
 
-            item { BassConcertCard() }
+            item(key = "extras_BassConcertCard", contentType = "extras_card") { BassConcertCard() }
 
-            item { SongPosterCard() }
+            item(key = "extras_SongPosterCard", contentType = "extras_card") { SongPosterCard() }
 
-            item { LockscreenArtworkCard() }
+            item(key = "extras_LockscreenArtworkCard", contentType = "extras_card") { LockscreenArtworkCard() }
 
-            item {
+            item(key = "extras_card3", contentType = "extras_card") {
                 ExtrasCard(
                     icon = Icons.Rounded.GraphicEq,
                     title = "Gaana pehchano (recognize a song)",
@@ -212,7 +228,7 @@ fun R2ExtrasScreen(
                 }
             }
 
-            item { Spacer(Modifier.height(28.dp)) }
+            item(key = "extras_Spacer2", contentType = "extras_card") { Spacer(Modifier.height(28.dp)) }
         }
     }
 }

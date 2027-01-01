@@ -62,6 +62,7 @@ internal fun ProSliderRow(
     value: Float,
     valueText: String,
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
+    onChangeFinished: (() -> Unit)? = null,
     onChange: (Float) -> Unit,
 ) {
     Row(
@@ -73,6 +74,7 @@ internal fun ProSliderRow(
         Slider(
             value = value,
             onValueChange = onChange,
+            onValueChangeFinished = onChangeFinished,
             valueRange = valueRange,
             modifier = Modifier.weight(1f),
         )
@@ -99,7 +101,7 @@ internal fun SmartCrossfadeProCard(viewModel: R2ExtrasViewModel) {
     }
     ExtrasCard(
         icon = Icons.Rounded.SwapHoriz,
-        title = "Smart Crossfade Pro",
+        title = "Crossfade Beat Match Pro",
         subtitle = "Beat mila ke gaana badle - DJ-style blends between songs",
     ) {
         GlassTabSwitch(
@@ -120,14 +122,19 @@ internal fun SmartCrossfadeProCard(viewModel: R2ExtrasViewModel) {
         )
         if (beatMatch || smooth) {
             Spacer(Modifier.height(8.dp))
+            // Local state while dragging; the engine setting (DataStore)
+            // is written once on release instead of on every slider tick,
+            // which used to stutter the whole card during a drag.
             ProSliderRow(
                 label = "Blend length",
                 value = seconds,
                 valueText = "${seconds.roundToInt()}s",
                 valueRange = if (beatMatch) 12f..30f else 1f..12f,
+                onChangeFinished = {
+                    viewModel.setSmartCrossfadePro(beatMatch, seconds.roundToInt())
+                },
             ) { value ->
                 seconds = value
-                viewModel.setSmartCrossfadePro(beatMatch, value.roundToInt())
             }
         }
         Spacer(Modifier.height(6.dp))
