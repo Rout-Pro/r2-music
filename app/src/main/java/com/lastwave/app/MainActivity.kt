@@ -398,6 +398,17 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     private fun handleNavigationIntent(intent: Intent?) {
         if (intent == null) return
         if (intent.action == com.lastwave.app.data.newreleases.NewReleaseNotifications.ACTION_OPEN) {
+            val videoId = intent.getStringExtra(
+                com.lastwave.app.data.newreleases.NewReleaseNotifications.EXTRA_VIDEO_ID,
+            )?.takeIf { it.isNotBlank() }
+            if (videoId != null) {
+                // Tap on "New music is out" plays the first new track right away.
+                runCatching {
+                    linkPlaybackResolver.get().handleIntent(
+                        Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://music.youtube.com/watch?v=$videoId")),
+                    )
+                }
+            }
             runCatching { appRouteNavigator.get().navigateTo(Screen.NewReleases.route) }
             return
         }
