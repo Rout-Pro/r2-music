@@ -68,7 +68,6 @@ internal fun releaseNotificationSnapshot(
 
 object NewReleaseNotifications {
     const val ACTION_OPEN = "com.lastwave.app.OPEN_NEW_RELEASES"
-    const val EXTRA_VIDEO_ID = "new_release_video_id"
     internal const val CHANNEL_ID = "new_music_releases"
     internal const val PREFS = "new_release_notifications"
     private const val NOTIFICATION_ID = 6_301
@@ -80,12 +79,12 @@ object NewReleaseNotifications {
     // Same lock as show()'s final check + notify, so an alert can't post right after the switch turns off.
     fun setUserEnabled(context: Context, on: Boolean) = synchronized(this) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
-        if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID) else schedule(context)
+        if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
 
     fun schedule(context: Context) {
         createChannel(context)
-        val request = PeriodicWorkRequestBuilder<NewReleaseNotificationWorker>(6, TimeUnit.HOURS)
+        val request = PeriodicWorkRequestBuilder<NewReleaseNotificationWorker>(12, TimeUnit.HOURS)
             .setInitialDelay(1, TimeUnit.MINUTES)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
             .setConstraints(
@@ -96,7 +95,7 @@ object NewReleaseNotifications {
             )
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
-            "new_music_releases", ExistingPeriodicWorkPolicy.UPDATE, request,
+            "new_music_releases", ExistingPeriodicWorkPolicy.KEEP, request,
         )
     }
 
@@ -125,12 +124,9 @@ object NewReleaseNotifications {
 
     internal fun show(context: Context, releases: List<YouTubePlaylistSummary>) {
         if (releases.isEmpty() || !enabled(context)) return
-        val firstTrackId = releases.firstOrNull { it.id.startsWith("video:") }
-            ?.id?.removePrefix("video:")?.takeIf(String::isNotBlank)
         val intent = Intent(context, MainShellActivity::class.java).apply {
             action = ACTION_OPEN
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            if (firstTrackId != null) putExtra(EXTRA_VIDEO_ID, firstTrackId)
         }
         val pendingIntent = PendingIntent.getActivity(
             context, NOTIFICATION_ID, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
