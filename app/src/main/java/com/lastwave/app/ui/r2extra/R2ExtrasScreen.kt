@@ -126,6 +126,17 @@ fun R2ExtrasScreen(
 
             item(key = "extras_WrappedStatsCard", contentType = "extras_card") { WrappedStatsCard(onOpenWrapped) }
 
+            item(key = "extras_AiDjVoiceCard", contentType = "extras_card") { AiDjVoiceCard(viewModel) }
+            item(key = "extras_StudioMasteringCard", contentType = "extras_card") { StudioMasteringCard() }
+            item(key = "extras_EqGraphCard", contentType = "extras_card") { EqGraphCard() }
+            item(key = "extras_MoodRoomCard", contentType = "extras_card") { MoodRoomCard() }
+            item(key = "extras_LyricsStoryCard", contentType = "extras_card") { LyricsStoryCard(viewModel) }
+            item(key = "extras_FamilyRoomCard", contentType = "extras_card") { FamilyRoomCard() }
+            item(key = "extras_LosslessProCard", contentType = "extras_card") { LosslessProCard() }
+            item(key = "extras_BassRingCard", contentType = "extras_card") { BassRingCard() }
+            item(key = "extras_DuplicateCleanerCard", contentType = "extras_card") { DuplicateCleanerCard(viewModel) }
+            item(key = "extras_BackupRestoreCard", contentType = "extras_card") { BackupRestoreCard() }
+
             item(key = "extras_SmartShuffleProCard", contentType = "extras_card") { SmartShuffleProCard(viewModel) }
 
             item(key = "extras_LyricsKaraokeCard", contentType = "extras_card") { LyricsKaraokeCard(viewModel) }
@@ -136,7 +147,6 @@ fun R2ExtrasScreen(
 
             item(key = "extras_OfflineSmartDownloadCard", contentType = "extras_card") { OfflineSmartDownloadCard(viewModel) }
 
-            item(key = "extras_OfflineAiPlaylistCard", contentType = "extras_card") { OfflineAiPlaylistCard(viewModel) }
 
             item(key = "extras_SleepTimerFadeCard", contentType = "extras_card") { SleepTimerFadeCard(viewModel) }
 
