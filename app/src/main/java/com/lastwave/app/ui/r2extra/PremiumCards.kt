@@ -206,7 +206,7 @@ internal fun HeadTrackingSpatialCard(viewModel: R2ExtrasViewModel) {
     ExtrasCard(
         icon = Icons.Rounded.SurroundSound,
         title = "3D Spatial Pro",
-        subtitle = "Awaaz chaaron taraf ghume - orbit, depth aur room ke saath",
+        subtitle = "Place the sound anywhere: corners, centre, bass left or right",
     ) {
         val modes = com.lastwave.app.playback.R2SpatialMode.entries
         GlassTabSwitch(
@@ -237,6 +237,76 @@ internal fun HeadTrackingSpatialCard(viewModel: R2ExtrasViewModel) {
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Position presets",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        val presets = com.lastwave.app.playback.R2_SPATIAL_PRESETS
+        GlassTabSwitch(
+            items = presets.map { GlassTabItem(it.name) },
+            selectedIndex = presets.indexOfFirst { it.name == fx.spatialPreset },
+            onSelect = { com.lastwave.app.playback.R2FxSettings.applySpatialPreset(presets[it].name) },
+            scrollable = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            "Sound position",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        Spacer(Modifier.height(6.dp))
+        com.lastwave.app.ui.common.SpatialPositionPad(
+            x = fx.spatialX,
+            y = fx.spatialY,
+            onPositionChange = { nx, ny ->
+                com.lastwave.app.playback.R2FxSettings.update {
+                    it.copy(spatialX = nx, spatialY = ny, spatialPreset = "Custom", preset = "Custom")
+                }
+            },
+        )
+        Spacer(Modifier.height(6.dp))
+        ProSliderRow(
+            "Bass position",
+            fx.bassPosition,
+            when {
+                fx.bassPosition < -0.05f -> "L ${(-fx.bassPosition * 100).toInt()}"
+                fx.bassPosition > 0.05f -> "R ${(fx.bassPosition * 100).toInt()}"
+                else -> "Center"
+            },
+            valueRange = -1f..1f,
+        ) { v ->
+            com.lastwave.app.playback.R2FxSettings.update {
+                it.copy(bassPosition = v, spatialPreset = "Custom", preset = "Custom")
+            }
+        }
+        ProSliderRow("Distance", fx.spatialDistance, "${(fx.spatialDistance * 100).toInt()}%") { v ->
+            com.lastwave.app.playback.R2FxSettings.update {
+                it.copy(spatialDistance = v, spatialPreset = "Custom", preset = "Custom")
+            }
+        }
+        ProSliderRow("Motion range", fx.motionRange, "${(fx.motionRange * 100).toInt()}%") { v ->
+            com.lastwave.app.playback.R2FxSettings.update {
+                it.copy(motionRange = v, spatialPreset = "Custom", preset = "Custom")
+            }
+        }
+        Button(
+            onClick = {
+                com.lastwave.app.playback.R2FxSettings.update {
+                    it.copy(
+                        spatialX = 0f, spatialY = 0f, bassPosition = 0f,
+                        spatialDistance = 0f, motionRange = 1f,
+                        spatialPreset = "Custom", preset = "Custom",
+                    )
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text("Reset position to centre") }
         Spacer(Modifier.height(8.dp))
         PremiumToggleRow(
             label = if (enabled) "Head-tracking on - turn the phone, stage holds"
@@ -246,10 +316,13 @@ internal fun HeadTrackingSpatialCard(viewModel: R2ExtrasViewModel) {
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            "The sound orbits around you on the existing spatial engine; " +
-                "head-tracking uses the phone's rotation sensor to hold the stage " +
-                "as you turn. It tracks the phone, not earbud head movement. " +
-                "Best with earbuds. Fine controls also live in the player Mixer.",
+            "Drag the dot to place the sound in any corner or the centre; " +
+                "the orbit travels around that position, and bass can sit left " +
+                "or right on its own. Head-tracking uses the phone's rotation " +
+                "sensor to hold the stage as you turn; it tracks the phone, not " +
+                "earbud head movement. Honest limit: direction is a DSP " +
+                "approximation, best on headphones - a phone speaker cannot " +
+                "place sound in true 3D. Same controls live in the player Mixer.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -265,7 +338,7 @@ internal fun SmartEqAutoCard(viewModel: R2ExtrasViewModel) {
     ExtrasCard(
         icon = Icons.Rounded.Tune,
         title = "Headphone Tuning",
-        subtitle = "Earphone ke hisaab se awaaz set - ${currentOutputLabel(context)}",
+        subtitle = "Tuned for your output - ${currentOutputLabel(context)}",
     ) {
         val profiles = listOf(
             "auto" to "Auto",
