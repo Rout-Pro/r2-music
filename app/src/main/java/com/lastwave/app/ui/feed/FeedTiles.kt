@@ -292,15 +292,43 @@ internal fun QuickTilesLoadingSkeleton() {
 internal fun InfiniteRadioHero(
     quickPicks: List<YouTubeMusicTrack>,
     onPlay: () -> Unit,
+    title: String = "Infinite Radio",
+    subtitle: String = "An endless station shaped by your listening",
+    heroArtOverride: String? = null,
+    playEnabled: Boolean = quickPicks.isNotEmpty(),
 ) {
     val haptics = LocalHapticFeedback.current
-    val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
-    val heroShape = RoundedCornerShape(
-        topStart = 28.dp,
-        topEnd = 28.dp,
-        bottomStart = 0.dp,
-        bottomEnd = 0.dp,
+    val heroArt = heroArtOverride
+        ?: quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
+    val heroShape = remember {
+        RoundedCornerShape(
+            topStart = 28.dp,
+            topEnd = 28.dp,
+            bottomStart = 0.dp,
+            bottomEnd = 0.dp,
+        )
+    }
+    val heroContext = LocalContext.current
+    // The hero art sits at 38% paint alpha under a gradient, so a capped
+    // decode is indistinguishable and far cheaper than a full-width bitmap
+    // plus a crossfade alpha animation over the whole card on every load.
+    val heroArtRequest = remember(heroArt, heroContext) {
+        heroArt?.let {
+            coil.request.ImageRequest.Builder(heroContext)
+                .data(it)
+                .size(720)
+                .crossfade(false)
+                .build()
+        }
+    }
+    val heroGradientColors = listOf(
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+        MaterialTheme.colorScheme.surfaceContainer,
     )
+    val heroGradient = remember(heroGradientColors) {
+        Brush.verticalGradient(colors = heroGradientColors)
+    }
     Surface(
         shape = heroShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
@@ -311,9 +339,9 @@ internal fun InfiniteRadioHero(
             .padding(bottom = 3.dp),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
-            if (!heroArt.isNullOrBlank()) {
+            if (heroArtRequest != null) {
                 AsyncImage(
-                    model = heroArt,
+                    model = heroArtRequest,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     // Paint alpha, not Modifier.alpha: a layer alpha re-rendered the
@@ -328,15 +356,7 @@ internal fun InfiniteRadioHero(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(212.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
-                                MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                                MaterialTheme.colorScheme.surfaceContainer,
-                            ),
-                        ),
-                    ),
+                    .background(heroGradient),
             )
             Image(
                 painter = painterResource(R.drawable.gyan_hero),
@@ -384,7 +404,7 @@ internal fun InfiniteRadioHero(
                     }
                 }
                 Text(
-                    text = "Infinite Radio",
+                    text = title,
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, letterSpacing = (-0.4).sp),
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -393,7 +413,7 @@ internal fun InfiniteRadioHero(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = "An endless station shaped by your listening",
+                    text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -409,7 +429,7 @@ internal fun InfiniteRadioHero(
                             haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
                             onPlay()
                         },
-                        enabled = quickPicks.isNotEmpty(),
+                        enabled = playEnabled,
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f),
@@ -732,12 +752,25 @@ internal fun QuickPicksRows(
         WindowSizeClass.EXPANDED -> 0.32f
     }
     val columns = remember(tracks) { tracks.chunked(3) }
+    // Stable unique keys: the same video can appear twice in quick picks,
+    // so later duplicates carry their column index (a duplicate key crashes).
+    val columnKeys = remember(columns) {
+        val seen = mutableSetOf<String>()
+        columns.mapIndexed { index, column ->
+            val base = column.firstOrNull()?.videoId?.takeIf { it.isNotBlank() } ?: "col"
+            if (seen.add(base)) base else "$base#$index"
+        }
+    }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.padding(top = 8.dp),
     ) {
-        itemsIndexed(columns) { columnIndex, column ->
+        itemsIndexed(
+            columns,
+            key = { index, _ -> columnKeys[index] },
+            contentType = { _, _ -> "quick_pick_column" },
+        ) { columnIndex, column ->
             Column(
                 modifier = Modifier.fillParentMaxWidth(widthFraction),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
