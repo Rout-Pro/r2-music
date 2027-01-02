@@ -46,6 +46,35 @@ enum class R2ReverbType(val label: String) {
     PLATE("Plate"),
 }
 
+/** One-tap spatial position preset for the position studio. */
+data class R2SpatialPreset(
+    val name: String,
+    val mode: R2SpatialMode,
+    val effect: R2MotionEffect = R2MotionEffect.ORBIT,
+    val x: Float = 0f,
+    val y: Float = 0f,
+    val bassPosition: Float = 0f,
+    val distance: Float = 0f,
+    val motionRange: Float = 1f,
+    val speed: Float = 0.35f,
+    val intensity: Float = 0.7f,
+)
+
+val R2_SPATIAL_PRESETS: List<R2SpatialPreset> = listOf(
+    R2SpatialPreset("Center Stage", R2SpatialMode.D3, x = 0f, y = 0.1f, motionRange = 0.35f, intensity = 0.55f),
+    R2SpatialPreset("Top Left Corner", R2SpatialMode.D3, x = -0.85f, y = 0.85f, motionRange = 0.25f),
+    R2SpatialPreset("Top Right Corner", R2SpatialMode.D3, x = 0.85f, y = 0.85f, motionRange = 0.25f),
+    R2SpatialPreset("Bottom Left", R2SpatialMode.D3, x = -0.85f, y = -0.85f, bassPosition = -0.6f, motionRange = 0.25f),
+    R2SpatialPreset("Bottom Right", R2SpatialMode.D3, x = 0.85f, y = -0.85f, bassPosition = 0.6f, motionRange = 0.25f),
+    R2SpatialPreset("Overhead", R2SpatialMode.D8, x = 0f, y = 1f, motionRange = 0.6f, speed = 0.3f),
+    R2SpatialPreset("Low Floor", R2SpatialMode.D3, x = 0f, y = -1f, bassPosition = 0f, distance = 0.2f, motionRange = 0.4f),
+    R2SpatialPreset("Bass Left", R2SpatialMode.D8, bassPosition = -1f, motionRange = 0.8f),
+    R2SpatialPreset("Bass Right", R2SpatialMode.D8, bassPosition = 1f, motionRange = 0.8f),
+    R2SpatialPreset("Wide Orbit", R2SpatialMode.D8, motionRange = 1f, speed = 0.45f, intensity = 0.9f),
+    R2SpatialPreset("Intimate Front", R2SpatialMode.D3, y = 0.2f, distance = 0f, motionRange = 0.2f, intensity = 0.45f),
+    R2SpatialPreset("Far Hall", R2SpatialMode.D8, effect = R2MotionEffect.CONCERT_HALL, distance = 0.85f, motionRange = 0.7f, speed = 0.25f),
+)
+
 /**
  * R2 Music mixer + spatial settings. Ranges: [vocals]/[width]/[speed]/[intensity]/
  * [spatialReverb] 0..1 with 0.5 neutral for vocals and width, [bass]/[treble] -1..1,
@@ -91,10 +120,28 @@ data class R2FxState(
     /** Vocal Remover Pro: bass below this stays centred/protected. Approximate
      *  phase-cancellation, not AI source separation (labelled as such in UI). */
     val vocalProtectHz: Float = 120f,
+    // ---- Spatial position studio (v2.6.9) ----
+    /** Manual sound position: -1 left .. 1 right, -1 down .. 1 up. The motion
+     *  orbit travels around this base position. */
+    val spatialX: Float = 0f,
+    val spatialY: Float = 0f,
+    /** Bass position: -1 bass left .. 1 bass right, 0 centred bass. */
+    val bassPosition: Float = 0f,
+    /** Distance: 0 near/front .. 1 far (quieter, darker, more room). */
+    val spatialDistance: Float = 0f,
+    /** Motion range: how far the orbit travels from the base position. */
+    val motionRange: Float = 1f,
+    val spatialPreset: String = "Custom",
 ) {
+    /** True when a manual position is set, even with the orbit mode off. */
+    val hasSpatialPosition: Boolean
+        get() = abs(spatialX) > 0.001f || abs(spatialY) > 0.001f ||
+            abs(bassPosition) > 0.001f || spatialDistance > 0.001f
+
     /** True when anything is audibly non-neutral; the DSP stage bypasses otherwise. */
     val isActive: Boolean
         get() = spatialMode != R2SpatialMode.OFF ||
+            hasSpatialPosition ||
             abs(vocals - 0.5f) > EPSILON ||
             abs(bass) > EPSILON ||
             abs(treble) > EPSILON ||
@@ -227,6 +274,8 @@ object R2FxSettings {
                     peqEnabled = false, peqGainsDb = List(PEQ_BANDS) { 0f },
                     compEnabled = false, limiterEnabled = false,
                     balance = 0f, monoBass = 0f, subsonicEnabled = false,
+                    spatialX = 0f, spatialY = 0f, bassPosition = 0f,
+                    spatialDistance = 0f, motionRange = 1f, spatialPreset = "Custom",
                 )
             }
             it.copy(
@@ -237,6 +286,26 @@ object R2FxSettings {
                 echo = preset.echo,
                 width = preset.width,
                 preset = name,
+            )
+        }
+    }
+
+    /** Applies a spatial position preset; mixer EQ/vocals stay as they are. */
+    fun applySpatialPreset(name: String) {
+        val preset = R2_SPATIAL_PRESETS.firstOrNull { it.name == name } ?: return
+        update {
+            it.copy(
+                spatialMode = preset.mode,
+                motionEffect = preset.effect,
+                spatialX = preset.x,
+                spatialY = preset.y,
+                bassPosition = preset.bassPosition,
+                spatialDistance = preset.distance,
+                motionRange = preset.motionRange,
+                speed = preset.speed,
+                intensity = preset.intensity,
+                spatialPreset = preset.name,
+                preset = "Custom",
             )
         }
     }
@@ -265,6 +334,8 @@ object R2FxSettings {
             "rtype=${st.reverbType.name}", "rsize=${f(st.reverbSize)}",
             "rdamp=${f(st.reverbDamping)}", "rpre=${f(st.reverbPredelayMs)}",
             "vprot=${f(st.vocalProtectHz)}",
+            "sx=${f(st.spatialX)}", "sy=${f(st.spatialY)}", "bpos=${f(st.bassPosition)}",
+            "sdist=${f(st.spatialDistance)}", "mrange=${f(st.motionRange)}",
         ).joinToString(";")
     }
 
@@ -311,6 +382,10 @@ object R2FxSettings {
                 reverbDamping = f("rdamp", cur.reverbDamping),
                 reverbPredelayMs = f("rpre", cur.reverbPredelayMs),
                 vocalProtectHz = f("vprot", cur.vocalProtectHz),
+                spatialX = f("sx", cur.spatialX), spatialY = f("sy", cur.spatialY),
+                bassPosition = f("bpos", cur.bassPosition),
+                spatialDistance = f("sdist", cur.spatialDistance),
+                motionRange = f("mrange", cur.motionRange),
                 preset = presetName,
             )
         }
@@ -381,6 +456,12 @@ object R2FxSettings {
             reverbDamping = prefs.getFloat(KEY_REVERB_DAMPING, 0.5f),
             reverbPredelayMs = prefs.getFloat(KEY_REVERB_PREDELAY, 20f),
             vocalProtectHz = prefs.getFloat(KEY_VOCAL_PROTECT, 120f),
+            spatialX = prefs.getFloat(KEY_SPATIAL_X, 0f),
+            spatialY = prefs.getFloat(KEY_SPATIAL_Y, 0f),
+            bassPosition = prefs.getFloat(KEY_BASS_POSITION, 0f),
+            spatialDistance = prefs.getFloat(KEY_SPATIAL_DISTANCE, 0f),
+            motionRange = prefs.getFloat(KEY_MOTION_RANGE, 1f),
+            spatialPreset = prefs.getString(KEY_SPATIAL_PRESET, "Custom") ?: "Custom",
         ),
     )
 
@@ -423,6 +504,12 @@ object R2FxSettings {
         editor.putFloat(KEY_REVERB_DAMPING, state.reverbDamping)
         editor.putFloat(KEY_REVERB_PREDELAY, state.reverbPredelayMs)
         editor.putFloat(KEY_VOCAL_PROTECT, state.vocalProtectHz)
+        editor.putFloat(KEY_SPATIAL_X, state.spatialX)
+        editor.putFloat(KEY_SPATIAL_Y, state.spatialY)
+        editor.putFloat(KEY_BASS_POSITION, state.bassPosition)
+        editor.putFloat(KEY_SPATIAL_DISTANCE, state.spatialDistance)
+        editor.putFloat(KEY_MOTION_RANGE, state.motionRange)
+        editor.putString(KEY_SPATIAL_PRESET, state.spatialPreset)
         editor.apply()
     }
 
@@ -456,6 +543,11 @@ object R2FxSettings {
         reverbDamping = state.reverbDamping.finiteOr(0.5f).coerceIn(0f, 1f),
         reverbPredelayMs = state.reverbPredelayMs.finiteOr(20f).coerceIn(0f, 120f),
         vocalProtectHz = state.vocalProtectHz.finiteOr(120f).coerceIn(80f, 300f),
+        spatialX = state.spatialX.finiteOr(0f).coerceIn(-1f, 1f),
+        spatialY = state.spatialY.finiteOr(0f).coerceIn(-1f, 1f),
+        bassPosition = state.bassPosition.finiteOr(0f).coerceIn(-1f, 1f),
+        spatialDistance = state.spatialDistance.finiteOr(0f).coerceIn(0f, 1f),
+        motionRange = state.motionRange.finiteOr(1f).coerceIn(0f, 1f),
     )
 
     private fun Float.finiteOr(default: Float): Float = if (isFinite()) this else default
@@ -497,6 +589,12 @@ object R2FxSettings {
     private const val KEY_REVERB_DAMPING = "reverb_damping"
     private const val KEY_REVERB_PREDELAY = "reverb_predelay"
     private const val KEY_VOCAL_PROTECT = "vocal_protect"
+    private const val KEY_SPATIAL_X = "spatial_x"
+    private const val KEY_SPATIAL_Y = "spatial_y"
+    private const val KEY_BASS_POSITION = "bass_position"
+    private const val KEY_SPATIAL_DISTANCE = "spatial_distance"
+    private const val KEY_MOTION_RANGE = "motion_range"
+    private const val KEY_SPATIAL_PRESET = "spatial_preset"
 }
 
 /**
@@ -597,6 +695,17 @@ class R2FxStage {
     private var lowR = 0f
     private var predelayBuf = FloatArray(0)
     private var predelayIndex = 0
+    // Spatial position studio state: smoothed per buffer, filter states for
+    // the bass-position split and the elevation (up = brighter) shelf.
+    private var posXSmooth = 0f
+    private var posYSmooth = 0f
+    private var bassPosSmooth = 0f
+    private var distanceSmooth = 0f
+    private var motionRangeSmooth = 1f
+    private var bassPosLpL = 0f
+    private var bassPosLpR = 0f
+    private var elevLpL = 0f
+    private var elevLpR = 0f
     private var compEnv = 0f
     private var compGainSmooth = 1f
     private var meterPeak = 0f
@@ -626,6 +735,10 @@ class R2FxStage {
         lowMid = 0f
         lowL = 0f
         lowR = 0f
+        bassPosLpL = 0f
+        bassPosLpR = 0f
+        elevLpL = 0f
+        elevLpR = 0f
         lpL = 0f
         lpR = 0f
         tailFrames = 0
@@ -666,7 +779,8 @@ class R2FxStage {
         samples.get(scratch, 0, total)
         if (!active) tailFrames -= frames
 
-        val spatialOn = active && (target.spatialMode != R2SpatialMode.OFF || headTracking)
+        val spatialOn = active &&
+            (target.spatialMode != R2SpatialMode.OFF || headTracking || target.hasSpatialPosition)
         if (spatialOn) lastSpatialMode = target.spatialMode
         val motionMode = if (spatialOn) target.spatialMode else lastSpatialMode
         val effect = target.motionEffect
@@ -757,6 +871,20 @@ class R2FxStage {
         }
         lpCoeff += (lpTarget - lpCoeff) * bufferAlpha
 
+        // Position studio glides per buffer (never steps): base position,
+        // bass position, distance and orbit range around that base.
+        posXSmooth += ((if (active) target.spatialX else 0f) - posXSmooth) * bufferAlpha
+        posYSmooth += ((if (active) target.spatialY else 0f) - posYSmooth) * bufferAlpha
+        bassPosSmooth += ((if (active) target.bassPosition else 0f) - bassPosSmooth) * bufferAlpha
+        distanceSmooth += ((if (active) target.spatialDistance else 0f) - distanceSmooth) * bufferAlpha
+        motionRangeSmooth += (target.motionRange - motionRangeSmooth) * bufferAlpha
+        val bassPosCoeff = poleCoeff(target.bassCrossoverHz, sampleRate)
+        val elevCoeff = poleCoeff(1400f, sampleRate)
+        // Equal-power bass gains: centred bass is unity on both sides.
+        val bassAngle = (bassPosSmooth.coerceIn(-1f, 1f) + 1f) * (PI / 4.0)
+        val bassGainL = (cos(bassAngle) * 1.4142135).toFloat()
+        val bassGainR = (sin(bassAngle) * 1.4142135).toFloat()
+
         // Speed 0..1 maps exponentially to ~0.03..0.5 Hz before mode/effect rates.
         val baseHz = MIN_LFO_HZ * (MAX_LFO_HZ / MIN_LFO_HZ).pow(speed.toDouble())
         val phaseInc = baseHz * modeRate(motionMode) * effectRate(effect) / sampleRate
@@ -817,6 +945,12 @@ class R2FxStage {
                         s
                     }
                 }
+                if (motionMode == R2SpatialMode.OFF) {
+                    // Manual position only: the stage stays exactly where the
+                    // pad put it, no orbit LFO on top.
+                    pan = 0f
+                    gainMod = 1f
+                }
                 if (motionMode == R2SpatialMode.D16) {
                     // Second, faster direction on top of the effect's own pattern.
                     pan = 0.65f * pan + 0.35f * sin(TWO_PI * 2.7 * phase + 0.9).toFloat()
@@ -829,14 +963,22 @@ class R2FxStage {
                 }
                 gainMod *= 1f - 0.38f * intensity * spatialAmt * behind
                 wetMod = 1f + 1.3f * intensity * spatialAmt * behind
+                // Distance: far is quieter and wetter, like a stage across the room.
+                gainMod *= 1f - 0.35f * distanceSmooth * spatialAmt
+                wetMod *= 1f + 1.2f * distanceSmooth * spatialAmt
             }
             // Head-tracking offset rides on top of the motion pan; with no
             // spatial mode selected it is the only pan, at a fixed depth.
+            if (!spatialOn || spatialAmt <= 0.0005f) {
+                gainMod *= 1f - 0.35f * distanceSmooth * spatialAmt
+                wetMod *= 1f + 1.2f * distanceSmooth * spatialAmt
+            }
             val headOffset = if (headTracking) R2FxSettings.headPan.coerceIn(-1f, 1f) * 0.7f else 0f
             val panDepth = if (target.spatialMode != R2SpatialMode.OFF) panDepthSmooth else 1f
             // Equal-power pan, scaled so centre sits a touch under unity and a
             // hard pan does not blast one ear; faded in by the spatial amount.
-            val angle = ((pan * panDepth + headOffset).coerceIn(-1f, 1f) + 1f) * (PI / 4.0)
+            val angle = ((posXSmooth + pan * panDepth * motionRangeSmooth + headOffset)
+                .coerceIn(-1f, 1f) + 1f) * (PI / 4.0)
             val gainL = 1f + ((cos(angle) * PAN_SCALE).toFloat() - 1f) * spatialAmt
             val gainR = 1f + ((sin(angle) * PAN_SCALE).toFloat() - 1f) * spatialAmt
 
@@ -917,6 +1059,37 @@ class R2FxStage {
             // --- Motion pan ---
             l *= gainL * gainMod
             r *= gainR * gainMod
+
+            // --- Bass position: the low band (below the bass crossover) is
+            // re-panned on its own, so bass can sit left/right while the
+            // rest of the stage stays where the pad put it. Approximation:
+            // a one-pole split, not a true crossover network.
+            if (spatialAmt > 0.0005f && bassPosSmooth != 0f) {
+                bassPosLpL += bassPosCoeff * (l - bassPosLpL)
+                bassPosLpR += bassPosCoeff * (r - bassPosLpR)
+                val lowAvg = (bassPosLpL + bassPosLpR) * 0.5f
+                l += spatialAmt * (lowAvg * bassGainL - bassPosLpL)
+                r += spatialAmt * (lowAvg * bassGainR - bassPosLpR)
+            } else {
+                bassPosLpL = l; bassPosLpR = r
+            }
+
+            // --- Elevation: up brightens (high shelf lift), down darkens
+            // and softens, the classic height cue. Distance darkens too.
+            val elev = (posYSmooth - 0.6f * distanceSmooth) * spatialAmt
+            if (elev != 0f) {
+                elevLpL += elevCoeff * (l - elevLpL)
+                elevLpR += elevCoeff * (r - elevLpR)
+                if (elev > 0f) {
+                    l += 0.45f * elev * (l - elevLpL)
+                    r += 0.45f * elev * (r - elevLpR)
+                } else {
+                    l += 0.55f * elev * (l - elevLpL)
+                    r += 0.55f * elev * (r - elevLpR)
+                }
+            } else {
+                elevLpL = l; elevLpR = r
+            }
 
             // --- Stereo feedback echo (~280 ms, slight cross-feed for width).
             // The ring always runs while the stage does, so its content decays
