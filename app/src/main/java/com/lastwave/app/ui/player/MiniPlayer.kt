@@ -404,6 +404,18 @@ internal fun resolveMiniPlayerSwipe(
 }
 
 
+
+// Liquid-glass control surface: translucent gradient + specular rim. Deliberately
+// not a nested backdrop capture (inline glass must never sample its own layer).
+private fun Modifier.glassControl(): Modifier = this
+    .background(
+        Brush.verticalGradient(
+            listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.20f)),
+        ),
+        CircleShape,
+    )
+    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.18f))), CircleShape)
+
 @Composable
 internal fun AnimatedPlayPauseIcon(isPlaying: Boolean, modifier: Modifier = Modifier) {
     AnimatedContent(
@@ -686,9 +698,9 @@ internal fun MiniPlayer(
                         Surface(
                             onClick = onToggle,
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress),
+                            color = Color.Transparent,
+                            contentColor = miniTitleColor,
+                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress).glassControl(),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -707,15 +719,16 @@ internal fun MiniPlayer(
                             enabled = state.queueSize > 1,
                             shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                containerColor = Color.Transparent,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                disabledContainerColor = Color.Transparent,
                                 disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
                             ),
                             modifier = Modifier
                                 .padding(start = 8.dp)
                                 .size(46.dp)
-                                .collapseScale(0.85f, compactProgress),
+                                .collapseScale(0.85f, compactProgress)
+                                .glassControl(),
                         ) {
                             Icon(
                                 Icons.Rounded.SkipNext,
@@ -817,9 +830,9 @@ internal fun MiniPlayer(
                         Surface(
                             onClick = onToggle,
                             shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
-                            color = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.fillMaxSize(),
+                            color = Color.Transparent,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.fillMaxSize().glassControl(),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -841,15 +854,16 @@ internal fun MiniPlayer(
                         enabled = state.queueSize > 1,
                         shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            containerColor = Color.Transparent,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                            disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                            disabledContainerColor = Color.Transparent,
                             disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.38f),
                         ),
                         modifier = Modifier
                             .padding(start = 6.dp)
                             .size(42.dp)
-                            .collapseScale(0.9f, compactProgress),
+                            .collapseScale(0.9f, compactProgress)
+                            .glassControl(),
                     ) {
                         Icon(
                             Icons.Rounded.SkipNext,
