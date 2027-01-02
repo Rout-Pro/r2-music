@@ -407,14 +407,18 @@ internal fun resolveMiniPlayerSwipe(
 
 // Liquid-glass control surface: translucent gradient + specular rim. Deliberately
 // not a nested backdrop capture (inline glass must never sample its own layer).
+// Brushes are static: rebuilding them on every mini-player recomposition
+// allocated gradient objects for a surface that never changes.
+private val GlassControlFill = Brush.verticalGradient(
+    listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.20f)),
+)
+private val GlassControlRim = Brush.verticalGradient(
+    listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.18f)),
+)
+
 private fun Modifier.glassControl(): Modifier = this
-    .background(
-        Brush.verticalGradient(
-            listOf(Color.White.copy(alpha = 0.34f), Color.White.copy(alpha = 0.10f), Color.White.copy(alpha = 0.20f)),
-        ),
-        CircleShape,
-    )
-    .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.65f), Color.White.copy(alpha = 0.18f))), CircleShape)
+    .background(GlassControlFill, CircleShape)
+    .border(1.dp, GlassControlRim, CircleShape)
 
 @Composable
 internal fun AnimatedPlayPauseIcon(isPlaying: Boolean, modifier: Modifier = Modifier) {
@@ -971,6 +975,15 @@ fun PlayingWaveBars(
         third = remember { mutableFloatStateOf(0.35f) }
     }
 
+    // Quantized to 24 steps via derivedStateOf: the bars sit inside the
+    // glass backdrop captures, so an every-frame value re-recorded the feed
+    // layer and re-blurred the header/dock/mini-player at full refresh rate
+    // for a 16dp badge. Derived state only invalidates when the stepped
+    // value changes (~24 redraws a second) and looks identical.
+    val firstQ = remember(first) { derivedStateOf { (first.value * 24f).roundToInt() / 24f } }
+    val secondQ = remember(second) { derivedStateOf { (second.value * 24f).roundToInt() / 24f } }
+    val thirdQ = remember(third) { derivedStateOf { (third.value * 24f).roundToInt() / 24f } }
+
     val content: @Composable () -> Unit = {
         // Fixed small badge content so it can never expand to fill the cover.
         // Outer Box is 26x22 (16+5+5, 12+5+5) â€” always tiny, bottom-end aligned by caller.
@@ -992,9 +1005,9 @@ fun PlayingWaveBars(
 
             repeat(barCount) { index ->
                 val fraction = when (index) {
-                    0 -> first.value
-                    1 -> second.value
-                    else -> third.value
+                    0 -> firstQ.value
+                    1 -> secondQ.value
+                    else -> thirdQ.value
                 }
                 val barHeight = (size.height * fraction).coerceIn(minOf(barWidth, size.height), size.height)
                 drawRoundRect(
