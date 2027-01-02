@@ -84,16 +84,6 @@ fun ArtworkImage(
     // over any online lookup, and no lookup is started for it.
     val localCover = embeddedUrl?.startsWith("file://") == true && !embeddedFailed
 
-    LaunchedEffect(key, resolvedFailed, localCover) {
-        if (localCover) return@LaunchedEffect
-        if (resolvedFailed && !refreshRequested) {
-            refreshRequested = true
-            artworkViewModel.refresh(name, artist)
-        } else if (resolvedUrl == null) {
-            artworkViewModel.resolve(name, artist)
-        }
-    }
-
     val highResUrl = resolvedUrl?.takeIf { it.isNotBlank() }
     val useHighRes = highResUrl != null && !resolvedFailed
 
@@ -107,6 +97,23 @@ fun ArtworkImage(
         ArtworkNormalizer.upscaleYoutubeArtwork(embeddedUrl)
     } else {
         null
+    }
+
+    val hasVisibleArt = !displayUrl.isNullOrBlank()
+    LaunchedEffect(key, resolvedFailed, localCover, hasVisibleArt) {
+        if (localCover) return@LaunchedEffect
+        // Rows flung past during a scroll used to each spawn a coroutine, a
+        // Room lookup and possibly a network search for high-res art they
+        // never stayed on screen to show. When embedded art is already
+        // visible, wait for the row to settle first; leaving composition
+        // cancels the wait. With nothing to show, resolve at once.
+        if (hasVisibleArt) kotlinx.coroutines.delay(300)
+        if (resolvedFailed && !refreshRequested) {
+            refreshRequested = true
+            artworkViewModel.refresh(name, artist)
+        } else if (resolvedUrl == null) {
+            artworkViewModel.resolve(name, artist)
+        }
     }
 
     val mobileDataUrl = remember(displayUrl, embeddedUrl, localCover) {
