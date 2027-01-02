@@ -514,6 +514,101 @@ internal fun R2FxSheet(
                 }
             }
 
+            Text(
+                text = "Position presets",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            com.lastwave.app.ui.common.GlassTabSwitch(
+                items = com.lastwave.app.playback.R2_SPATIAL_PRESETS.map {
+                    com.lastwave.app.ui.common.GlassTabItem(it.name)
+                },
+                selectedIndex = com.lastwave.app.playback.R2_SPATIAL_PRESETS
+                    .indexOfFirst { it.name == fx.spatialPreset },
+                onSelect = { index ->
+                    R2FxSettings.applySpatialPreset(
+                        com.lastwave.app.playback.R2_SPATIAL_PRESETS[index].name,
+                    )
+                },
+                scrollable = true,
+                accent = R2Accent,
+                onAccent = R2OnAccent,
+            )
+            Text(
+                text = "Sound position",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            com.lastwave.app.ui.common.SpatialPositionPad(
+                x = fx.spatialX,
+                y = fx.spatialY,
+                onPositionChange = { nx, ny ->
+                    R2FxSettings.update {
+                        it.copy(spatialX = nx, spatialY = ny, spatialPreset = "Custom", preset = "Custom")
+                    }
+                },
+            )
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = if (com.lastwave.app.ui.common.LocalSheetGlass.current) {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    R2FxSlider(
+                        label = "Bass position",
+                        value = fx.bassPosition,
+                        valueRange = -1f..1f,
+                        note = "Bass left, centre or right, independent of the stage",
+                        valueText = when {
+                            fx.bassPosition < -0.05f -> "L ${(-fx.bassPosition * 100).toInt()}"
+                            fx.bassPosition > 0.05f -> "R ${(fx.bassPosition * 100).toInt()}"
+                            else -> "Center"
+                        },
+                    ) { v ->
+                        R2FxSettings.update {
+                            it.copy(bassPosition = v, spatialPreset = "Custom", preset = "Custom")
+                        }
+                    }
+                    R2FxSlider(
+                        label = "Distance",
+                        value = fx.spatialDistance,
+                        valueRange = 0f..1f,
+                        note = "Near and upfront, or far across the room",
+                    ) { v ->
+                        R2FxSettings.update {
+                            it.copy(spatialDistance = v, spatialPreset = "Custom", preset = "Custom")
+                        }
+                    }
+                    R2FxSlider(
+                        label = "Motion range",
+                        value = fx.motionRange,
+                        valueRange = 0f..1f,
+                        note = "How far the orbit travels from your position",
+                    ) { v ->
+                        R2FxSettings.update {
+                            it.copy(motionRange = v, spatialPreset = "Custom", preset = "Custom")
+                        }
+                    }
+                }
+            }
+            Text(
+                text = "Direction is a DSP approximation and works best on " +
+                    "headphones; a phone speaker cannot place sound in true 3D.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             OutlinedButton(
                 onClick = {
                     R2FxSettings.applyPreset("Flat")
