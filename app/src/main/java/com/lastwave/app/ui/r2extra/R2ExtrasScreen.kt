@@ -220,7 +220,7 @@ fun R2ExtrasScreen(
             item(key = "extras_card3", contentType = "extras_card") {
                 ExtrasCard(
                     icon = Icons.Rounded.GraphicEq,
-                    title = "Gaana pehchano (recognize a song)",
+                    title = "Recognize a Song",
                     subtitle = "Tap the mic and let R2 Music listen to the song playing around you",
                 ) {
                     Row(
