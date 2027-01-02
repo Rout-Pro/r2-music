@@ -5,6 +5,8 @@ import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -336,6 +338,16 @@ internal fun InfiniteRadioHero(
                         ),
                     ),
             )
+            Image(
+                painter = painterResource(R.drawable.gyan_hero),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alpha = 0.55f,
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(150.dp)
+                    .height(212.dp),
+            )
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -363,7 +375,7 @@ internal fun InfiniteRadioHero(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                "MADE FOR YOU",
+                                "DEVELOPED BY GYAN",
                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -400,9 +412,10 @@ internal fun InfiniteRadioHero(
                         enabled = quickPicks.isNotEmpty(),
                         shape = CircleShape,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            containerColor = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.16f),
+                            contentColor = MaterialTheme.colorScheme.onSurface,
                         ),
+                        border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.45f)),
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
                         modifier = Modifier.height(44.dp),
                     ) {
@@ -441,7 +454,8 @@ internal fun TasteStrip(
                 Surface(
                     onClick = { onTagClick(tag) },
                     shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, androidx.compose.ui.graphics.Color.White.copy(alpha = 0.22f)),
                     modifier = Modifier,
                 ) {
                     Row(
