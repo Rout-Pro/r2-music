@@ -74,28 +74,34 @@ data class GlassTabItem(
 @Composable
 private fun specularRimBrush(): Brush {
     val isDark = LocalIsDarkTheme.current
-    val peak = if (isDark) 0.55f else 0.75f
-    return Brush.linearGradient(
-        colors = listOf(
-            Color.White.copy(alpha = peak),
-            Color.White.copy(alpha = peak * 0.35f),
-            Color.White.copy(alpha = 0.06f),
-            Color.White.copy(alpha = peak * 0.45f),
-        ),
-    )
+    // Remembered: every glass card/chip recomposition allocated a fresh
+    // gradient + colour list for a brush that only depends on the theme.
+    return remember(isDark) {
+        val peak = if (isDark) 0.55f else 0.75f
+        Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = peak),
+                Color.White.copy(alpha = peak * 0.35f),
+                Color.White.copy(alpha = 0.06f),
+                Color.White.copy(alpha = peak * 0.45f),
+            ),
+        )
+    }
 }
 
 /** Top sheen: light catching the top of the pane. */
 @Composable
 private fun sheenBrush(): Brush {
     val isDark = LocalIsDarkTheme.current
-    return Brush.verticalGradient(
-        colors = listOf(
-            Color.White.copy(alpha = if (isDark) 0.14f else 0.28f),
-            Color.White.copy(alpha = 0.02f),
-            Color.Transparent,
-        ),
-    )
+    return remember(isDark) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isDark) 0.14f else 0.28f),
+                Color.White.copy(alpha = 0.02f),
+                Color.Transparent,
+            ),
+        )
+    }
 }
 
 /**
