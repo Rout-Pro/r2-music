@@ -20,7 +20,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -34,6 +34,7 @@ import com.lastwave.app.playback.R2FxSettings
 import java.util.Locale
 
 /** Flagship pack v2.6.8. Offline AI Mix is deliberately NOT included. */
+private val EQ_LABELS = listOf("60 Hz", "250 Hz", "1 kHz", "4 kHz", "12 kHz")
 private fun prefs(c: Context) = c.getSharedPreferences("r2_flagship", Context.MODE_PRIVATE)
 
 @Composable
@@ -52,7 +53,7 @@ private fun FlagToggle(key: String, label: String, note: String) {
 @Composable
 internal fun AiDjVoiceCard(viewModel: R2ExtrasViewModel) {
     val context = LocalContext.current
-    val state by viewModel.musicPlayer.stateWithoutProgress.collectAsState()
+    val state by viewModel.musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     var tts by remember { mutableStateOf<TextToSpeech?>(null) }
     DisposableEffect(Unit) { onDispose { tts?.shutdown() } }
     ExtrasCard(Icons.Rounded.AutoAwesome, "AI DJ Voice Host", "Voice intro for the playing song") {
@@ -69,7 +70,7 @@ internal fun AiDjVoiceCard(viewModel: R2ExtrasViewModel) {
 
 @Composable
 internal fun StudioMasteringCard() {
-    val fx by R2FxSettings.state.collectAsState()
+    val fx by R2FxSettings.state.collectAsStateWithLifecycle()
     ExtrasCard(Icons.Rounded.AutoAwesome, "Studio Mastering", "Compressor and limiter polish") {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Mastering chain", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -83,9 +84,9 @@ internal fun StudioMasteringCard() {
 
 @Composable
 internal fun EqGraphCard() {
-    val fx by R2FxSettings.state.collectAsState()
+    val fx by R2FxSettings.state.collectAsStateWithLifecycle()
     ExtrasCard(Icons.Rounded.AutoAwesome, "Pro Equalizer Graph", "Five-band parametric EQ") {
-        val labels = listOf("60 Hz", "250 Hz", "1 kHz", "4 kHz", "12 kHz")
+        val labels = EQ_LABELS
         labels.forEachIndexed { i, label ->
             var v by remember(fx.peqGainsDb) { mutableFloatStateOf(fx.peqGainsDb.getOrElse(i) { 0f }) }
             Text("$label  ${"%.0f".format(v)} dB", style = MaterialTheme.typography.bodySmall)
@@ -111,7 +112,7 @@ internal fun MoodRoomCard() {
 @Composable
 internal fun LyricsStoryCard(viewModel: R2ExtrasViewModel) {
     val context = LocalContext.current
-    val state by viewModel.musicPlayer.stateWithoutProgress.collectAsState()
+    val state by viewModel.musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     ExtrasCard(Icons.Rounded.AutoAwesome, "Smart Lyrics Story", "Share the story of this song") {
         Button(onClick = {
             val t = state.current
@@ -138,7 +139,7 @@ internal fun LosslessProCard() {
 
 @Composable
 internal fun BassRingCard() {
-    val fx by R2FxSettings.state.collectAsState()
+    val fx by R2FxSettings.state.collectAsStateWithLifecycle()
     var v by remember(fx.bass) { mutableFloatStateOf(fx.bass) }
     ExtrasCard(Icons.Rounded.AutoAwesome, "Bass Ring", "Deep bass control") {
         Text("Bass ${"%.0f".format(v * 100)}%", style = MaterialTheme.typography.bodySmall)
@@ -149,7 +150,7 @@ internal fun BassRingCard() {
 
 @Composable
 internal fun DuplicateCleanerCard(viewModel: R2ExtrasViewModel) {
-    val state by viewModel.musicPlayer.stateWithoutProgress.collectAsState()
+    val state by viewModel.musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     var msg by remember { mutableStateOf("") }
     ExtrasCard(Icons.Rounded.AutoAwesome, "Duplicate Cleaner", "Find repeated songs in the queue") {
         Button(onClick = {
