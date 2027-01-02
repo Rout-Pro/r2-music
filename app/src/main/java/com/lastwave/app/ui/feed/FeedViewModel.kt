@@ -117,6 +117,7 @@ class FeedViewModel @Inject constructor(
     // construct this ViewModel without them; Hilt always supplies both.
     networkMonitor: NetworkMonitor? = null,
     playlistRepository: PlaylistRepository? = null,
+    private val localMusicLibrary: com.lastwave.app.data.localmusic.LocalMusicLibrary? = null,
 ) : ViewModel() {
 
     /** False drives the offline-first home (device songs + downloads only). */
@@ -130,6 +131,32 @@ class FeedViewModel @Inject constructor(
         ?.distinctUntilChanged()
         ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
         ?: MutableStateFlow(null)
+
+    /** Device songs for the offline home, in the same layout as online. */
+    val deviceTracks: StateFlow<List<GeneratedTrack>> = playlistRepository?.playlists
+        ?.map { playlists ->
+            playlists.firstOrNull { it.mode == LOCAL_SONGS_MODE }?.tracks.orEmpty()
+        }
+        ?.distinctUntilChanged()
+        ?.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        ?: MutableStateFlow(emptyList())
+
+    /** Audio permission granted from the offline home: scan the device now. */
+    fun onAudioPermissionGranted() {
+        localMusicLibrary?.setAutoScanEnabled(true)
+    }
+
+    fun playDeviceTracks(startIndex: Int, shuffled: Boolean = false) {
+        val tracks = deviceTracks.value
+        if (tracks.isEmpty()) return
+        musicPlayer.playQueue(
+            tracks = tracks.map(GeneratedTrack::toPlayableTrack),
+            startIndex = startIndex.coerceIn(0, tracks.lastIndex),
+            sourceLabel = "Device Songs",
+            startShuffled = shuffled,
+            enableRadioContinuation = false,
+        )
+    }
 
     val previewQueues: StateFlow<List<com.lastwave.app.data.queue.PreviewQueue>> = combine(
         previewQueueRepository?.previewQueues ?: MutableStateFlow(emptyList()),
