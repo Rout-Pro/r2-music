@@ -466,10 +466,10 @@ internal fun PlaylistAiCoverCard(viewModel: R2ExtrasViewModel) {
             is R2ExtrasViewModel.AiCoverState.Done -> ProStatusText(s.message)
             is R2ExtrasViewModel.AiCoverState.Failed -> ProStatusText(s.message, isError = true)
             else -> ProStatusText(
-                "Sach ye hai: cover phone par hi banta hai - playlist ke naam aur " +
-                    "artists se rang, design aur title. Cloud AI photo wala model " +
-                    "configured nahi hai, isliye internet bhi nahi lagta aur har " +
-                    "playlist ka cover usi ke hisaab se alag banta hai.",
+                "Honest limit: the cover is generated on this phone from the " +
+                    "playlist name and artists - colours, design and title. No " +
+                    "cloud AI image model is configured, so it needs no internet " +
+                    "and every playlist gets its own cover.",
             )
         }
     }
