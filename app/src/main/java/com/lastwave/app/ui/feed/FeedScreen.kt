@@ -243,7 +243,6 @@ fun FeedScreen(
     val topGenres by viewModel.topGenres.collectAsStateWithLifecycle()
     val previewQueues by viewModel.previewQueues.collectAsStateWithLifecycle()
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
-    val deviceSongCount by viewModel.deviceSongCount.collectAsStateWithLifecycle()
     fun isSectionVisible(section: HomeSection) = section.id !in hiddenSections
     val allHiddenIds = remember(hiddenSections, ytHidden) {
         hiddenSections + ytHidden.map { "yt:$it" }.toSet()
@@ -418,28 +417,25 @@ fun FeedScreen(
                     ),
             ) {
                 if (!isOnline) {
-                // Offline-first: online shelves (and their loading/empty
-                // states) are skipped entirely; cached feed state is left
-                // untouched so it reappears as-is when the network returns.
-                Column(
-                    Modifier
-                        .fillMaxSize()
-                        .padding(top = listTopInset)
-                        .safeHorizontalContentPadding()
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = 8.dp,
-                            end = 8.dp,
-                            top = 8.dp,
-                            bottom = FloatingNavDefaults.contentBottomPadding(),
-                        ),
-                ) {
-                    OfflineFeedContent(
-                        deviceSongCount = deviceSongCount,
-                        onOpenDeviceSongs = onOpenDeviceSongs,
-                        onOpenDownloads = onOpenDownloads,
-                    )
-                }
+                // Offline home, same layout as online: hero, quick access,
+                // shelf cards and track rows filled with device songs.
+                // Cached feed state is left untouched so the online home
+                // reappears as-is when the network returns, and playback
+                // is never interrupted by the switch.
+                val deviceTracks by viewModel.deviceTracks.collectAsStateWithLifecycle()
+                OfflineHomeContent(
+                    tracks = deviceTracks,
+                    topInset = listTopInset,
+                    currentTitle = playbackState.current?.title,
+                    currentArtist = playbackState.current?.artist,
+                    isPlaying = playbackState.isPlaying,
+                    onPlayTrack = { index -> viewModel.playDeviceTracks(index) },
+                    onPlayAll = { shuffled -> viewModel.playDeviceTracks(0, shuffled) },
+                    onOpenDeviceSongs = onOpenDeviceSongs,
+                    onOpenDownloads = onOpenDownloads,
+                    onPermissionGranted = viewModel::onAudioPermissionGranted,
+                    modifier = Modifier.safeHorizontalContentPadding(),
+                )
             } else if (state.isLoading && !state.isChipActive) {
                 Box(Modifier.padding(top = listTopInset)) { FeedLoadingSkeleton() }
             } else if (!hasFeedContent) {
